@@ -19,3 +19,10 @@ def clean_quantity(quantity):
         return quantity
     except (ValueError, TypeError):
         return 0
+
+
+def clean_customer(customer):
+    customer["customer_name"] = customer["customer_name"].strip().title()
+    customer["email"] = customer["email"].strip().lower()
+    customer["address"] = customer["address"].strip()
+    return customer
