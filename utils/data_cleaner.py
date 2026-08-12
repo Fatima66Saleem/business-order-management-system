@@ -26,3 +26,23 @@ def clean_customer(customer):
     customer["email"] = customer["email"].strip().lower()
     customer["address"] = customer["address"].strip()
     return customer
+
+
+# remove duplicate product ids
+def remove_duplicate_products(products):
+    seen_ids = []
+    unique_products = []
+    for product in products:
+        if product["product_id"] not in seen_ids:
+            seen_ids.append(product["product_id"])
+            unique_products.append(product)
+    return unique_products
+
+def remove_duplicate_customers(customers):
+    seen_ids = []
+    unique_customers = []
+    for customer in customers:
+        if customer["customer_id"] not in seen_ids:
+            seen_ids.append(customer["customer_id"])
+            unique_customers.append(customer)
+    return unique_customers
