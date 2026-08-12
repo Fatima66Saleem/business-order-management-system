@@ -1,0 +1,44 @@
+[
+    {
+        "customer_id": "C001",
+        "customer_name": "Ali Khan",
+        "email": "ali.khan@gmail.com",
+        "phone": "03001234567",
+        "address": "Lahore"
+    },
+    {
+        "customer_id": "C002",
+        "customer_name": "Sara Ahmed",
+        "email": "sara.ahmed@gmail.com",
+        "phone": "03211234567",
+        "address": "Sahiwal"
+    },
+    {
+        "customer_id": "C003",
+        "customer_name": "Hamza Tariq",
+        "email": "hamza@yahoo.com",
+        "phone": "",
+        "address": "Multan"
+    },
+    {
+        "customer_id": "C004",
+        "customer_name": "Ayesha Noor",
+        "email": "ayeshanoor@gmail.com",
+        "phone": "03451234567",
+        "address": "Karachi"
+    },
+    {
+        "customer_id": "C005",
+        "customer_name": "",
+        "email": "unknown@gmail.com",
+        "phone": "03007654321",
+        "address": "Islamabad"
+    },
+    {
+        "customer_id": "C006",
+        "customer_name": "Bilal Hussain",
+        "email": "bilal.hussain@gmail.com",
+        "phone": "03119876543",
+        "address": "Faisalabad"
+    }
+]

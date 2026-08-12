@@ -1,0 +1,74 @@
+[
+    {
+        "product_id": "P001",
+        "name": "Rose Bouquet",
+        "category": "Flower Bouquet",
+        "price": 1200.0,
+        "quantity": 8,
+        "description": "Fresh rose bouquet arrangement"
+    },
+    {
+        "product_id": "P002",
+        "name": "Ribbon Bouquet",
+        "category": "Ribbon Bouquet",
+        "price": 900.0,
+        "quantity": 6,
+        "description": "Handmade ribbon flower bouquet"
+    },
+    {
+        "product_id": "P003",
+        "name": "Money Bouquet",
+        "category": "Money Bouquet",
+        "price": 0,
+        "quantity": 5,
+        "description": "Currency note bouquet for gifting"
+    },
+    {
+        "product_id": "P004",
+        "name": "Jewellery Bouquet",
+        "category": "Jewellery Bouquet",
+        "price": 1500.0,
+        "quantity": 0,
+        "description": "Bouquet decorated with artificial jewellery pieces"
+    },
+    {
+        "product_id": "P005",
+        "name": "Snack Bouquet",
+        "category": "Snack Bouquet",
+        "price": 700.0,
+        "quantity": 10,
+        "description": "Bouquet made of chips and snacks"
+    },
+    {
+        "product_id": "P006",
+        "name": "Chocolate Snack Bouquet",
+        "category": "Snack Bouquet",
+        "price": 650.0,
+        "quantity": 7,
+        "description": ""
+    },
+    {
+        "product_id": "P007",
+        "name": "Resin Keychain - Simple",
+        "category": "Resin Art",
+        "price": 250.0,
+        "quantity": 20,
+        "description": "Plain resin keychain, customizable colors"
+    },
+    {
+        "product_id": "P008",
+        "name": "Resin Keychain - Alphabet",
+        "category": "Resin Art",
+        "price": 300.0,
+        "quantity": 15,
+        "description": "Resin keychain with name initial/alphabet"
+    },
+    {
+        "product_id": "P009",
+        "name": "School Project - Hardboard",
+        "category": "School Project",
+        "price": 0,
+        "quantity": 4,
+        "description": "Custom hardboard school project for kids"
+    }
+]
