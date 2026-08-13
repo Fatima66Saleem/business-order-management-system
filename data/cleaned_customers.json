@@ -40,5 +40,12 @@
         "email": "bilal.hussain@gmail.com",
         "phone": "03119876543",
         "address": "Faisalabad"
+    },
+    {
+        "customer_id": "C007",
+        "customer_name": "Fatima Saleem",
+        "email": "fatima@gmail.com",
+        "phone": "03121633150",
+        "address": "pakpattan"
     }
 ]
