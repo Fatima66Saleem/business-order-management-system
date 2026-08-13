@@ -31,10 +31,10 @@ class Order:
 
     def print_summary(self):
         print(f"Order ID: {self.order_id}")
-        print(f"Customer: {self.customer.customer_name}")
+        print(f"Customer: {self.customer['customer_name']}")
         print("Items:")
         for item in self.items:
-            print(f"  {item.product.name} x {item.quantity} = Rs. {item.get_item_total()}")
+            print(f"  {item.product['name']} x {item.quantity} = Rs. {item.get_item_total()}")
         print(f"Subtotal: Rs. {self.calculate_subtotal()}")
         print(f"Discount: Rs. {self.calculate_discount()}")
         print(f"Total: Rs. {self.calculate_total()}")

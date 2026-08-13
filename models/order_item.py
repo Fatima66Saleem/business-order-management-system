@@ -4,4 +4,4 @@ class OrderItem:
         self.quantity = quantity
 
     def get_item_total(self):
-        return self.product.price * self.quantity
+        return self.product["price"] * self.quantity
