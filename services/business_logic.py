@@ -32,3 +32,30 @@ def filter_by_price_range(products, min_price, max_price):
         if min_price <= product["price"] <= max_price:
             results.append(product)
     return results
+
+
+def find_customer_by_id(customers, customer_id):
+    for customer in customers:
+        if customer["customer_id"] == customer_id:
+            return customer
+    return None
+
+def find_product_by_id(products, product_id):
+    for product in products:
+        if product["product_id"] == product_id:
+            return product
+    return None
+
+def get_all_categories(products):
+    categories = []
+    for product in products:
+        if product["category"] not in categories:
+            categories.append(product["category"])
+    return categories
+
+def find_customer_by_name(customers, name):
+    results = []
+    for customer in customers:
+        if name.lower() in customer["customer_name"].lower():
+            results.append(customer)
+    return results
