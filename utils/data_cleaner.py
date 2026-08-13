@@ -46,3 +46,14 @@ def remove_duplicate_customers(customers):
             seen_ids.append(customer["customer_id"])
             unique_customers.append(customer)
     return unique_customers
+
+def is_valid_email(email):
+    return "@" in email and "." in email and len(email) > 5
+
+
+def is_valid_phone(phone):
+    return phone.isdigit() and len(phone) >= 10
+
+
+def is_valid_name(name):
+    return len(name.strip()) > 0
