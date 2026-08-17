@@ -59,3 +59,21 @@ def find_customer_by_name(customers, name):
         if name.lower() in customer["customer_name"].lower():
             results.append(customer)
     return results
+
+def get_low_stock_products(products, threshold=5):
+    low_stock = []
+    for product in products:
+        if 0 < product["quantity"] <= threshold:
+            low_stock.append(product)
+    return low_stock
+
+
+def get_category_counts(products):
+    counts = {}
+    for product in products:
+        category = product["category"]
+        if category in counts:
+            counts[category] += 1
+        else:
+            counts[category] = 1
+    return counts
