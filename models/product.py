@@ -18,3 +18,18 @@ class Product:
 
     def __str__(self):
         return f"Name: {self.name}\nCategory: {self.category}\nPrice: Rs. {self.price}\nQuantity: {self.quantity}\nDescription: {self.description}"
+    
+    @staticmethod
+    def calculate_discounted_price(price, discount_percent):
+        return price - (price * discount_percent / 100)
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(
+            data["product_id"],
+            data["name"],
+            data["category"],
+            data["price"],
+            data["quantity"],
+            data["description"]
+        )
