@@ -1,9 +1,15 @@
 import os
+
+# --- Model imports ---
 from models.product import Product
 from models.customer import Customer
 from models.order_item import OrderItem
 from models.order import Order
+
+# --- File handling functions ---
 from utils.data_handler import load_products, load_customers, save_data
+
+# --- Data cleaning and validation functions ---
 from utils.data_cleaner import (
     clean_product,
     clean_customer,
@@ -13,6 +19,8 @@ from utils.data_cleaner import (
     is_valid_phone,
     is_valid_name
 )
+
+# --- Business logic functions ---
 from services.business_logic import (
     search_by_name,
     search_by_category,
@@ -22,8 +30,20 @@ from services.business_logic import (
     find_customer_by_id,
     find_customer_by_name,
     find_product_by_id,
-    get_all_categories
+    get_all_categories,
+    get_low_stock_products,
+    get_category_counts
 )
+
+# --- External API integration ---
+from api.external_api import get_usd_to_pkr_rate, get_city_info
+
+# ==========================================================
+# DATA LOADING
+# If cleaned files already exist, load from them directly
+# (so previously added customers/products are not lost).
+# Otherwise, load raw data, clean it, and save the output.
+# ==========================================================
 
 if os.path.exists("data/cleaned_products.json"):
     final_products = load_products("data/cleaned_products.json")
@@ -45,31 +65,46 @@ else:
     final_customers = remove_duplicate_customers(cleaned_customers)
     save_data(final_customers, "data/cleaned_customers.json")
 
+
+# ==========================================================
+# DISPLAY HELPERS
+# ==========================================================
+
 def show_menu():
-    print("\n" + "=" * 40)
-    print("   BUSINESS ORDER MANAGEMENT SYSTEM")
-    print("=" * 40)
-    print("1. View all products")
-    print("2. Search product by name")
-    print("3. Search product by category")
-    print("4. View out-of-stock products")
-    print("5. View total inventory value")
-    print("6. Create new order")
-    print("7. Exit")
-    print("=" * 40)
+    """Print the main menu options."""
+    print("\n" + "=" * 45)
+    print("     BUSINESS ORDER MANAGEMENT SYSTEM")
+    print("=" * 45)
+    print(" 1. View all products")
+    print(" 2. Search product by name")
+    print(" 3. Search product by category")
+    print(" 4. View out-of-stock products")
+    print(" 5. View total inventory value")
+    print(" 6. Create new order")
+    print(" 7. View low-stock products")
+    print(" 8. View product counts by category")
+    print(" 9. View product price in USD")
+    print("10. Exit")
+    print("=" * 45)
 
 
 def display_products(products):
+    """Print a list of products in a readable table format."""
     if not products:
         print("\nNo products found.\n")
         return
-    print("\n" + "-" * 60)
+
+    print("\n" + "-" * 65)
     print(f"{'ID':<6}{'Name':<28}{'Category':<18}{'Price':<10}{'Stock'}")
-    print("-" * 60)
+    print("-" * 65)
     for p in products:
         print(f"{p['product_id']:<6}{p['name']:<28}{p['category']:<18}Rs.{p['price']:<7}{p['quantity']}")
-    print("-" * 60 + "\n")
+    print("-" * 65 + "\n")
 
+
+# ==========================================================
+# CUSTOMER HANDLING
+# ==========================================================
 
 def add_new_customer():
     print("\n--- New Customer Registration ---")
@@ -92,7 +127,13 @@ def add_new_customer():
             break
         print("Invalid phone number. Please enter digits only (10-11 digits).")
 
-    address = input("Enter address: ")
+    address = input("Enter your city: ")
+    city_info = get_city_info(address)
+
+    if city_info is None:
+        print(f"Could not verify '{address}' as a recognized city. Saving address as entered.\n")
+    else:
+        print(f"Location confirmed: {city_info['name']}, {city_info['country']}\n")
 
     new_id = "C" + str(len(final_customers) + 1).zfill(3)
 
@@ -106,12 +147,17 @@ def add_new_customer():
 
     final_customers.append(new_customer)
     save_data(final_customers, "data/cleaned_customers.json")
+
     print(f"\nNew customer '{name}' registered successfully with ID: {new_id}")
-    print("----------------------------------\n")
+    print("-" * 40 + "\n")
     return new_customer
 
 
 def get_customer_for_order():
+    """
+    Ask for the customer's name and find a match.
+    Handles three cases: one match, multiple matches, or no match.
+    """
     print("\n--- Create New Order ---")
     name_input = input("Enter your name: ")
     matches = find_customer_by_name(final_customers, name_input)
@@ -144,7 +190,12 @@ def get_customer_for_order():
             return None
 
 
+# ==========================================================
+# ORDER CREATION
+# ==========================================================
+
 def create_order():
+    """Handle the full order creation flow: customer lookup, item selection, summary."""
     customer_data = get_customer_for_order()
 
     if customer_data is None:
@@ -164,6 +215,10 @@ def create_order():
 
         if product_data is None:
             print("Product not found. Try again.")
+            continue
+
+        if product_data["price"] <= 0:
+            print(f"Sorry, '{product_data['name']}' is currently unavailable for ordering due to a pricing issue. Please contact us directly for this item.")
             continue
 
         quantity_input = input("Enter quantity: ")
@@ -192,7 +247,49 @@ def create_order():
     order.print_summary()
 
 
+# ==========================================================
+# EXTERNAL API FEATURE
+# ==========================================================
+
+def show_price_in_usd():
+    """
+    Look up a product and show its price converted to USD,
+    using a live exchange rate fetched from an external API.
+
+    """
+
+    display_products(final_products)
+    product_id = input("Enter product ID: ")
+    product_data = find_product_by_id(final_products, product_id)
+
+    if product_data is None:
+        print("Product not found.\n")
+        return
+
+    if product_data["price"] <= 0:
+        print("This product does not have a valid price to convert.\n")
+        return
+
+    rate = get_usd_to_pkr_rate()
+
+    if rate is None:
+        print("Could not fetch the exchange rate right now. Please try again later.\n")
+        return
+
+    usd_price = product_data["price"] / rate
+
+    print(f"\n{product_data['name']}")
+    print(f"Price in PKR: Rs. {product_data['price']}")
+    print(f"Current rate: 1 USD = {rate} PKR")
+    print(f"Price in USD: ${usd_price:.2f}\n")
+
+
+# ==========================================================
+# MAIN APPLICATION LOOP
+# ==========================================================
+
 def run_app():
+    """Main menu loop — keeps running until the user chooses to exit."""
     while True:
         show_menu()
         choice = input("Enter your choice: ")
@@ -231,6 +328,20 @@ def run_app():
             create_order()
 
         elif choice == "7":
+            low_stock = get_low_stock_products(final_products)
+            display_products(low_stock)
+
+        elif choice == "8":
+            counts = get_category_counts(final_products)
+            print("\n--- Product Counts by Category ---")
+            for category, count in counts.items():
+                print(f"{category}: {count}")
+            print()
+
+        elif choice == "9":
+            show_price_in_usd()
+
+        elif choice == "10":
             print("\nExiting... Goodbye!\n")
             break
 
