@@ -29,24 +29,26 @@ pip install -r requirements.txt
 
 python main.py
 
-
 The application starts a menu-driven command-line interface:
 
+
 =============================================
-BUSINESS ORDER MANAGEMENT SYSTEM
-View all products
-Search product by name
-Search product by category
-View out-of-stock products
-View total inventory value
-Create new order
-View low-stock products
-View product counts by category
-View product price in USD
-View order history
-Search products by price range
-Exit
+     BUSINESS ORDER MANAGEMENT SYSTEM
 =============================================
+ 1. View all products
+ 2. Search product by name
+ 3. Search product by category
+ 4. View out-of-stock products
+ 5. View total inventory value
+ 6. Create new order
+ 7. View low-stock products
+ 8. View product counts by category
+ 9. View product price in USD
+10. View order history
+11. Search products by price range
+12. Exit
+=============================================
+
 
 Enter the number of the option you want and follow the prompts. For example, choosing **6** walks you through finding or registering a customer, selecting products by ID, entering quantities, and optionally adding a customization note for each item then prints an order summary and saves it to order history.
 
