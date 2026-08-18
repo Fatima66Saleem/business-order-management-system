@@ -32,6 +32,7 @@ python main.py
 The application starts a menu-driven command-line interface:
 
 
+```
 =============================================
      BUSINESS ORDER MANAGEMENT SYSTEM
 =============================================
@@ -48,35 +49,38 @@ The application starts a menu-driven command-line interface:
 11. Search products by price range
 12. Exit
 =============================================
+```
 
 
 Enter the number of the option you want and follow the prompts. For example, choosing **6** walks you through finding or registering a customer, selecting products by ID, entering quantities, and optionally adding a customization note for each item then prints an order summary and saves it to order history.
 
 ## Project Structure
 
+```text
 business-order-management-system/
 ├── models/
-│ ├── product.py # Product, PerishableProduct, DurableProduct classes
-│ ├── customer.py # Customer class
-│ ├── order.py # Order class
-│ └── order_item.py # OrderItem class
+│   ├── product.py           # Product, PerishableProduct, DurableProduct classes
+│   ├── customer.py          # Customer class
+│   ├── order.py             # Order class
+│   └── order_item.py        # OrderItem class
 ├── services/
-│ └── business_logic.py # Search, filters, inventory summaries, lookups
+│   └── business_logic.py    # Search, filters, inventory summaries, lookups
 ├── utils/
-│ ├── data_handler.py # File loading/saving (with exception handling)
-│ └── data_cleaner.py # Data cleaning and validation functions
+│   ├── data_handler.py      # File loading/saving (with exception handling)
+│   └── data_cleaner.py      # Data cleaning and validation functions
 ├── api/
-│ └── external_api.py # Exchange rate API and city verification API
+│   └── external_api.py      # Exchange rate API and city verification API
 ├── data/
-│ ├── products.json # Raw sample product data (unmodified)
-│ ├── customers.json # Raw sample customer data (unmodified)
-│ ├── cleaned_products.json # Cleaned output (auto-generated)
-│ ├── cleaned_customers.json # Cleaned output (auto-generated)
-│ └── orders.json # Order history (auto-generated)
-├── main.py # Application entry point (CLI)
+│   ├── products.json        # Raw sample product data (unmodified)
+│   ├── customers.json       # Raw sample customer data (unmodified)
+│   ├── cleaned_products.json # Cleaned output (auto-generated)
+│   ├── cleaned_customers.json# Cleaned output (auto-generated)
+│   └── orders.json          # Order history (auto-generated)
+├── main.py                  # Application entry point (CLI)
 ├── requirements.txt
 ├── AI_USAGE.md
 └── README.md
+```
 
 
 ## Data File Format
