@@ -84,7 +84,8 @@ def show_menu():
     print(" 7. View low-stock products")
     print(" 8. View product counts by category")
     print(" 9. View product price in USD")
-    print("10. Exit")
+    print("10. View order history")
+    print("11. Exit")
     print("=" * 45)
 
 
@@ -194,6 +195,17 @@ def get_customer_for_order():
 # ORDER CREATION
 # ==========================================================
 
+def save_order_to_history(order):
+    """Append a completed order to the persistent order history file."""
+    if os.path.exists("data/orders.json"):
+        all_orders = load_products("data/orders.json")
+    else:
+        all_orders = []
+
+    all_orders.append(order.to_dict())
+    save_data(all_orders, "data/orders.json")
+
+
 def create_order():
     """Handle the full order creation flow: customer lookup, item selection, summary."""
     customer_data = get_customer_for_order()
@@ -245,19 +257,18 @@ def create_order():
         return
 
     order.print_summary()
+    save_order_to_history(order)
 
 
 # ==========================================================
-# EXTERNAL API FEATURE
+# EXTERNAL API FEATURES
 # ==========================================================
 
 def show_price_in_usd():
     """
     Look up a product and show its price converted to USD,
     using a live exchange rate fetched from an external API.
-
     """
-
     display_products(final_products)
     product_id = input("Enter product ID: ")
     product_data = find_product_by_id(final_products, product_id)
@@ -282,6 +293,34 @@ def show_price_in_usd():
     print(f"Price in PKR: Rs. {product_data['price']}")
     print(f"Current rate: 1 USD = {rate} PKR")
     print(f"Price in USD: ${usd_price:.2f}\n")
+
+
+# ==========================================================
+# ORDER HISTORY
+# ==========================================================
+
+def show_order_history():
+    """Display all previously saved orders from data/orders.json."""
+    if not os.path.exists("data/orders.json"):
+        print("\nNo orders have been placed yet.\n")
+        return
+
+    all_orders = load_products("data/orders.json")
+
+    if not all_orders:
+        print("\nNo orders have been placed yet.\n")
+        return
+
+    print("\n" + "=" * 45)
+    print("             ORDER HISTORY")
+    print("=" * 45)
+    for o in all_orders:
+        print(f"Order ID: {o['order_id']} | Customer: {o['customer_name']}")
+        for item in o["items"]:
+            print(f"   {item['product_name']} x {item['quantity']} = Rs. {item['item_total']}")
+        print(f"   Subtotal: Rs. {o['subtotal']} | Discount: Rs. {o['discount']} | Total: Rs. {o['total']}")
+        print("-" * 45)
+    print()
 
 
 # ==========================================================
@@ -342,6 +381,9 @@ def run_app():
             show_price_in_usd()
 
         elif choice == "10":
+            show_order_history()
+
+        elif choice == "11":
             print("\nExiting... Goodbye!\n")
             break
 
