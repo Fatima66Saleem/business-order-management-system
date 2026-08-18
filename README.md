@@ -44,6 +44,7 @@ View low-stock products
 View product counts by category
 View product price in USD
 View order history
+Search products by price range
 Exit
 =============================================
 

@@ -1,8 +1,6 @@
 import os
 
 # --- Model imports ---
-from models.product import Product
-from models.customer import Customer
 from models.order_item import OrderItem
 from models.order import Order
 
@@ -27,7 +25,6 @@ from services.business_logic import (
     get_out_of_stock_products,
     calculate_total_inventory_value,
     filter_by_price_range,
-    find_customer_by_id,
     find_customer_by_name,
     find_product_by_id,
     get_all_categories,
@@ -89,9 +86,9 @@ def show_menu():
     print(" 8. View product counts by category")
     print(" 9. View product price in USD")
     print("10. View order history")
-    print("11. Exit")
+    print("11. Search products by price range")
+    print("12. Exit")
     print("=" * 45)
-
 
 def display_products(products):
     """Print a list of products in a readable table format."""
@@ -106,7 +103,7 @@ def display_products(products):
     print(f"{'ID':<6}{'Name':<28}{'Category':<18}{'Price':<10}{'Stock'}")
     print("-" * 65)
     for p in products:
-        print(f"{p['product_id']:<6}{p['name']:<28}{p['category']:<18}Rs.{p['price']:<7}{p['quantity']}")
+        print(f"{p['product_id']:<6}{p['name']:<28}{p['category']:<18}Rs.{p['price']:<9}{p['quantity']}")
     print("-" * 65 + "\n")
 
 
@@ -427,8 +424,20 @@ def run_app():
             show_order_history()
 
         elif choice == "11":
+            min_input = input("Enter minimum price: ")
+            max_input = input("Enter maximum price: ")
+
+            if not min_input.replace(".", "", 1).isdigit() or not max_input.replace(".", "", 1).isdigit():
+                print("Please enter valid numbers for both prices.")
+            else:
+                min_price = float(min_input)
+                max_price = float(max_input)
+                results = filter_by_price_range(final_products, min_price, max_price)
+                display_products(results)
+
+        elif choice == "12":
             print("\nExiting... Goodbye!\n")
-            break  # this is the only way the loop stops
+            break # loop end
 
         else:
             print("Invalid choice, please try again.")
