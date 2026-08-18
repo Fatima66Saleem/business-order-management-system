@@ -249,7 +249,11 @@ def create_order():
             print(f"Not enough stock. Only {product_data['quantity']} available.")
             continue
 
-        order.add_item(OrderItem(product_data, quantity))
+        customization = input("Any customization for this item (e.g. specific letter, color, message)? Leave blank if none: ").strip()
+        if customization == "":
+            customization = None
+
+        order.add_item(OrderItem(product_data, quantity, customization))
         print(f"Added {quantity} x {product_data['name']} to order.\n")
 
     if len(order.items) == 0:
@@ -317,7 +321,10 @@ def show_order_history():
     for o in all_orders:
         print(f"Order ID: {o['order_id']} | Customer: {o['customer_name']}")
         for item in o["items"]:
-            print(f"   {item['product_name']} x {item['quantity']} = Rs. {item['item_total']}")
+            line = f"   {item['product_name']} x {item['quantity']} = Rs. {item['item_total']}"
+            if item.get("customization"):
+                line += f" (Customization: {item['customization']})"
+            print(line)
         print(f"   Subtotal: Rs. {o['subtotal']} | Discount: Rs. {o['discount']} | Total: Rs. {o['total']}")
         print("-" * 45)
     print()

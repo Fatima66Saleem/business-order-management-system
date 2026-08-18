@@ -36,20 +36,24 @@ class Order:
         print(f"Customer: {self.customer['customer_name']}")
         print("Items:")
         for item in self.items:
-            print(f"  {item.product['name']} x {item.quantity} = Rs. {item.get_item_total()}")
+            line = f"  {item.product['name']} x {item.quantity} = Rs. {item.get_item_total()}"
+            if item.customization:
+                line += f" (Customization: {item.customization})"
+            print(line)
         print(f"Subtotal: Rs. {self.calculate_subtotal()}")
         print(f"Discount: Rs. {self.calculate_discount()}")
         print(f"Total: Rs. {self.calculate_total()}")
 
     def to_dict(self):
-            items_list = []
-            for item in self.items: # append the oder items in items list
-                items_list.append({
-                    "product_id": item.product["product_id"],
-                    "product_name": item.product["name"],
-                    "quantity": item.quantity,
-                    "item_total": item.get_item_total()
-                })
+        items_list = []
+        for item in self.items:
+            items_list.append({
+                "product_id": item.product["product_id"],
+                "product_name": item.product["name"],
+                "quantity": item.quantity,
+                "customization": item.customization,
+                "item_total": item.get_item_total()
+            })
 
             return {
                 "order_id": self.order_id,
