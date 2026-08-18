@@ -47,5 +47,12 @@
         "email": "fatima@gmail.com",
         "phone": "03121633150",
         "address": "pakpattan"
+    },
+    {
+        "customer_id": "C008",
+        "customer_name": "Ayesha Saddique",
+        "email": "ayesha@gmail.com",
+        "phone": "03131544234",
+        "address": "Sahiwal"
     }
 ]

@@ -45,9 +45,12 @@ from api.external_api import get_usd_to_pkr_rate, get_city_info
 # Otherwise, load raw data, clean it, and save the output.
 # ==========================================================
 
+# Check if cleaned products file already exists
 if os.path.exists("data/cleaned_products.json"):
     final_products = load_products("data/cleaned_products.json")
 else:
+    # First run — load raw data, clean every product, remove
+    # duplicates, then save the result to the cleaned file
     products = load_products("data/products.json")
     cleaned_products = []
     for p in products:
@@ -55,6 +58,7 @@ else:
     final_products = remove_duplicate_products(cleaned_products)
     save_data(final_products, "data/cleaned_products.json")
 
+# Same idea, but for customers
 if os.path.exists("data/cleaned_customers.json"):
     final_customers = load_customers("data/cleaned_customers.json")
 else:
@@ -91,10 +95,13 @@ def show_menu():
 
 def display_products(products):
     """Print a list of products in a readable table format."""
+    # If the list is empty, say so and stop here
     if not products:
         print("\nNo products found.\n")
         return
 
+    # Print a header row, then one row per product, using fixed
+    # column widths (:<6, :<28, etc.) so everything lines up
     print("\n" + "-" * 65)
     print(f"{'ID':<6}{'Name':<28}{'Category':<18}{'Price':<10}{'Stock'}")
     print("-" * 65)
@@ -108,26 +115,32 @@ def display_products(products):
 # ==========================================================
 
 def add_new_customer():
+    # Registers a new customer with validated input and a
+    # system-generated ID, then saves it to file.
     print("\n--- New Customer Registration ---")
 
+    # Keep asking until a valid name is entered
     while True:
         name = input("Enter customer name: ")
         if is_valid_name(name):
             break
         print("Name cannot be empty. Please try again.")
 
+    # Keep asking until a valid email is entered
     while True:
         email = input("Enter email: ")
         if is_valid_email(email):
             break
         print("Invalid email format. Please try again.")
 
+    # Keep asking until a valid phone number is entered
     while True:
         phone = input("Enter phone (10-11 digits): ")
         if is_valid_phone(phone):
             break
         print("Invalid phone number. Please enter digits only (10-11 digits).")
 
+    # Ask for the city and try to verify it using the location API
     address = input("Enter your city: ")
     city_info = get_city_info(address)
 
@@ -136,6 +149,7 @@ def add_new_customer():
     else:
         print(f"Location confirmed: {city_info['name']}, {city_info['country']}\n")
 
+    # Generate a unique ID automatically instead of asking the user
     new_id = "C" + str(len(final_customers) + 1).zfill(3)
 
     new_customer = {
@@ -146,6 +160,7 @@ def add_new_customer():
         "address": address
     }
 
+    # Add the new customer to the in-memory list and save to file
     final_customers.append(new_customer)
     save_data(final_customers, "data/cleaned_customers.json")
 
@@ -163,10 +178,13 @@ def get_customer_for_order():
     name_input = input("Enter your name: ")
     matches = find_customer_by_name(final_customers, name_input)
 
+    # Case 1: exactly one match — use it directly
     if len(matches) == 1:
         print(f"Welcome back, {matches[0]['customer_name']}!")
         return matches[0]
 
+    # Case 2: more than one match — show them and let the user pick,
+    # or register as a new customer if none of them are correct
     elif len(matches) > 1:
         print("Multiple customers found with that name:")
         for i, c in enumerate(matches, start=1):
@@ -181,6 +199,7 @@ def get_customer_for_order():
             print("Invalid choice. Order cancelled.\n")
             return None
 
+    # Case 3: no match at all — offer to register as a new customer
     else:
         print("No matching customer found.")
         add_new = input("Add as new customer? (yes/no): ")
@@ -197,11 +216,13 @@ def get_customer_for_order():
 
 def save_order_to_history(order):
     """Append a completed order to the persistent order history file."""
+    # Load existing orders if the file exists, otherwise start fresh
     if os.path.exists("data/orders.json"):
         all_orders = load_products("data/orders.json")
     else:
         all_orders = []
 
+    # Add this order (converted to a dictionary) and save the full list
     all_orders.append(order.to_dict())
     save_data(all_orders, "data/orders.json")
 
@@ -210,6 +231,7 @@ def create_order():
     """Handle the full order creation flow: customer lookup, item selection, summary."""
     customer_data = get_customer_for_order()
 
+    # Stop here if no customer was found/created
     if customer_data is None:
         return
 
@@ -217,6 +239,7 @@ def create_order():
 
     display_products(final_products)
 
+    # Keep adding items until the customer types "done"
     while True:
         product_id = input("Enter product ID (or 'done' to finish): ")
 
@@ -229,26 +252,31 @@ def create_order():
             print("Product not found. Try again.")
             continue
 
+        # Block ordering products with an invalid (zero) price
         if product_data["price"] <= 0:
             print(f"Sorry, '{product_data['name']}' is currently unavailable for ordering due to a pricing issue. Please contact us directly for this item.")
             continue
 
         quantity_input = input("Enter quantity: ")
 
+        # Must be a whole number
         if not quantity_input.isdigit():
             print("Invalid quantity. Please enter a number.")
             continue
 
         quantity = int(quantity_input)
 
+        # Must be greater than zero
         if quantity <= 0:
             print("Quantity must be greater than zero.")
             continue
 
+        # Can't order more than what's in stock
         if quantity > product_data["quantity"]:
             print(f"Not enough stock. Only {product_data['quantity']} available.")
             continue
 
+        # Optional note for this item (e.g. a letter on a keychain)
         customization = input("Any customization for this item (e.g. specific letter, color, message)? Leave blank if none: ").strip()
         if customization == "":
             customization = None
@@ -256,6 +284,7 @@ def create_order():
         order.add_item(OrderItem(product_data, quantity, customization))
         print(f"Added {quantity} x {product_data['name']} to order.\n")
 
+    # If the customer typed "done" without adding anything, cancel
     if len(order.items) == 0:
         print("No items were added. Order cancelled.\n")
         return
@@ -285,8 +314,10 @@ def show_price_in_usd():
         print("This product does not have a valid price to convert.\n")
         return
 
+    # Get the current exchange rate from the API
     rate = get_usd_to_pkr_rate()
 
+    # If the API failed (no internet, server error, etc.), stop gracefully
     if rate is None:
         print("Could not fetch the exchange rate right now. Please try again later.\n")
         return
@@ -305,6 +336,7 @@ def show_price_in_usd():
 
 def show_order_history():
     """Display all previously saved orders from data/orders.json."""
+    # No orders file yet means no orders have been placed
     if not os.path.exists("data/orders.json"):
         print("\nNo orders have been placed yet.\n")
         return
@@ -318,6 +350,8 @@ def show_order_history():
     print("\n" + "=" * 45)
     print("             ORDER HISTORY")
     print("=" * 45)
+
+    # Loop through every saved order, then every item inside it
     for o in all_orders:
         print(f"Order ID: {o['order_id']} | Customer: {o['customer_name']}")
         for item in o["items"]:
@@ -349,6 +383,8 @@ def run_app():
             display_products(results)
 
         elif choice == "3":
+            # Show categories as a numbered list so the user can
+            # pick one instead of typing it out exactly
             categories = get_all_categories(final_products)
             print("\nAvailable Categories:")
             for i, cat in enumerate(categories, start=1):
@@ -392,10 +428,11 @@ def run_app():
 
         elif choice == "11":
             print("\nExiting... Goodbye!\n")
-            break
+            break  # this is the only way the loop stops
 
         else:
             print("Invalid choice, please try again.")
 
 
+# Actually start the application — without this line, nothing would run
 run_app()

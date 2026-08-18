@@ -1,0 +1,35 @@
+[
+    {
+        "order_id": "O9",
+        "customer_id": "C007",
+        "customer_name": "Fatima Saleem",
+        "items": [
+            {
+                "product_id": "P008",
+                "product_name": "Resin Keychain - Alphabet",
+                "quantity": 2,
+                "item_total": 600.0
+            }
+        ],
+        "subtotal": 600.0,
+        "discount": 0,
+        "total": 600.0
+    },
+    {
+        "order_id": "O9",
+        "customer_id": "C007",
+        "customer_name": "Fatima Saleem",
+        "items": [
+            {
+                "product_id": "P008",
+                "product_name": "Resin Keychain - Alphabet",
+                "quantity": 2,
+                "customization": "add alphabet of F with light green glitter and chunks",
+                "item_total": 600.0
+            }
+        ],
+        "subtotal": 600.0,
+        "discount": 0,
+        "total": 600.0
+    }
+]
