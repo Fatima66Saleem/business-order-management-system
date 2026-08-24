@@ -44,6 +44,24 @@ I raised the idea that certain products (like alphabet keychains or bouquets wit
 **12. Understanding parameter flow and return values**
 I asked for a detailed walkthrough of how values move through the application — where a function's parameters come from, where a `return` value goes, and how it's used by the calling code. This helped me trace the full flow for functions like `find_product_by_id`, `get_customer_for_order`, and `save_order_to_history`.
 
+**13. MySQL and SQLAlchemy setup**
+For the next phase of the project (persisting data in a real database instead of JSON files), I asked AI to explain what SQLAlchemy actually is and how it differs from MySQL itself. I learned that MySQL is the database engine that stores data on disk, while SQLAlchemy is a Python library (an ORM) that maps my Python classes to database tables and generates the SQL behind the scenes. AI walked me through installing MySQL Server and MySQL Workbench, and guided me through each installer screen.
+
+**14. Understanding SQLAlchemy code line by line**
+I asked AI to explain, line by line, what each part of the `database.py` and `db_models.py` files does — including what `sqlalchemy.orm` means, what `create_engine` and `sessionmaker` do, and why `Column`/`relationship` are used to define table structure and foreign keys. I asked for these explanations before writing any code myself, since I wanted to understand the concepts rather than just copy them.
+
+**15. Redesigning primary keys to match business IDs**
+My first version of the SQLAlchemy models used auto-incrementing integer IDs. After discussing my actual JSON data (which uses IDs like `P001`, `C001`, `O9`), AI pointed out this mismatch and helped me redesign the models to use the existing business IDs as primary keys instead, which required dropping and recreating the tables.
+
+**16. Data migration script and foreign key order**
+I asked AI to help write a script to migrate my cleaned JSON data into MySQL. I asked specifically why products and customers had to be committed to the database before orders could be inserted — I learned this is because of foreign key constraints: MySQL checks that a referenced row (like a customer) already exists in the database, not just in memory, before allowing an order to reference it.
+
+**17. Debugging a MySQL access denied error**
+After moving my database password into a `.env` file for security, I got an "Access denied" error when connecting to MySQL. I debugged this together with AI — we checked the `.env` file format and confirmed the password was correct, and I found the root cause myself was close by: AI identified that I had imported `load_dotenv` but never actually called it, so the password was never being read from the file.
+
+**18. Securing credentials before pushing to GitHub**
+Before pushing this project to my GitHub repository, I asked AI about the fact that my database password was hardcoded in `database.py`. AI explained why this is a bad practice even for a private repo, and helped me move the password into a `.env` file (excluded from Git via `.gitignore`), with a `.env.example` template committed instead so the setup steps are documented without exposing the real password.
+
 ## What I did not do
 
 I did not copy-paste any code without understanding it. Every function was typed by me, and I can explain the purpose and logic of every part of this application.

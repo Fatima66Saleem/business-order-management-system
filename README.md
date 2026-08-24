@@ -1,6 +1,6 @@
 # Business Order Management System
 
-A Python command-line application for a small business (Uzfa Creations) that sells customized bouquets (flower, ribbon, snack, money, jewellery), resin art (keychains), and hardboard school projects. The system manages products, customers, and orders, including data cleaning, business logic, order history, and external API integrations.
+A Python command-line application for a small business (Uzfa Creations) that sells customized bouquets (flower, ribbon, snack, money, jewellery), resin art (keychains), and hardboard school projects. The system manages products, customers, and orders, including data cleaning, business logic, order history, external API integrations, and persistent storage in a MySQL database.
 
 ## Features
 
@@ -16,21 +16,65 @@ A Python command-line application for a small business (Uzfa Creations) that sel
 - View any product's price converted to USD using a live exchange rate
 - Save every completed order to a persistent order history file, viewable from the menu
 - Handles invalid input, missing files, and API failures without crashing
+- **Persistent storage in a MySQL database**, with cleaned JSON data migrated in via SQLAlchemy ORM models
 
 ## Requirements
 
 - Python 3.10+
+- MySQL Server 8.x (Community Edition) and MySQL Workbench
 - Install dependencies:
 
+```
 pip install -r requirements.txt
+```
 
+## Database Setup (MySQL)
+
+This project stores data in a MySQL database (`uzfa_creations_db`) via SQLAlchemy ORM, in addition to the original JSON-file-based flow.
+
+### 1. Install MySQL
+
+Install MySQL Community Server and MySQL Workbench from the [official MySQL downloads page](https://dev.mysql.com/downloads/installer/). During setup, set a root password and note it down.
+
+### 2. Create the database
+
+In MySQL Workbench, run:
+```sql
+CREATE DATABASE uzfa_creations_db;
+```
+
+### 3. Configure environment variables
+
+Copy `.env.example` to a new file named `.env` in the project root, and fill in your MySQL root password:
+```
+DB_PASSWORD=your_mysql_password_here
+```
+
+The `.env` file is excluded from version control via `.gitignore` — never commit real credentials.
+
+### 4. Create the database tables
+
+```
+python create_tables.py
+```
+
+This creates four tables (`products`, `customers`, `orders`, `order_items`) matching the SQLAlchemy models in `models/db_models.py`, with foreign key relationships (`orders` → `customers`, `order_items` → `orders`/`products`).
+
+### 5. Migrate cleaned data into MySQL
+
+```
+python migrate_data.py
+```
+
+This reads `data/cleaned_products.json`, `data/cleaned_customers.json`, and `data/orders.json`, and inserts the records into MySQL. Re-running the script is safe — existing records are updated (via `merge`) rather than duplicated. Duplicate order entries sharing the same `order_id` are deduplicated, keeping the most complete entry.
 
 ## How to Run
 
+```
 python main.py
+```
 
 The application starts a menu-driven command-line interface:
-
 
 ```
 =============================================
@@ -51,8 +95,7 @@ The application starts a menu-driven command-line interface:
 =============================================
 ```
 
-
-Enter the number of the option you want and follow the prompts. For example, choosing **6** walks you through finding or registering a customer, selecting products by ID, entering quantities, and optionally adding a customization note for each item then prints an order summary and saves it to order history.
+Enter the number of the option you want and follow the prompts. For example, choosing **6** walks you through finding or registering a customer, selecting products by ID, entering quantities, and optionally adding a customization note for each item, then prints an order summary and saves it to order history.
 
 ## Project Structure
 
@@ -62,7 +105,9 @@ business-order-management-system/
 │   ├── product.py           # Product, PerishableProduct, DurableProduct classes
 │   ├── customer.py          # Customer class
 │   ├── order.py             # Order class
-│   └── order_item.py        # OrderItem class
+│   ├── order_item.py        # OrderItem class
+│   ├── database.py          # SQLAlchemy engine/session setup (MySQL connection)
+│   └── db_models.py         # SQLAlchemy ORM models (DBProduct, DBCustomer, DBOrder, DBOrderItem)
 ├── services/
 │   └── business_logic.py    # Search, filters, inventory summaries, lookups
 ├── utils/
@@ -71,17 +116,19 @@ business-order-management-system/
 ├── api/
 │   └── external_api.py      # Exchange rate API and city verification API
 ├── data/
-│   ├── products.json        # Raw sample product data (unmodified)
-│   ├── customers.json       # Raw sample customer data (unmodified)
+│   ├── products.json         # Raw sample product data (unmodified)
+│   ├── customers.json        # Raw sample customer data (unmodified)
 │   ├── cleaned_products.json # Cleaned output (auto-generated)
 │   ├── cleaned_customers.json# Cleaned output (auto-generated)
-│   └── orders.json          # Order history (auto-generated)
+│   └── orders.json           # Order history (auto-generated)
+├── create_tables.py         # Creates MySQL tables from the SQLAlchemy models
+├── migrate_data.py          # Migrates cleaned JSON data into MySQL
+├── .env.example              # Template for required environment variables
 ├── main.py                  # Application entry point (CLI)
 ├── requirements.txt
 ├── AI_USAGE.md
 └── README.md
 ```
-
 
 ## Data File Format
 
@@ -108,7 +155,7 @@ business-order-management-system/
 }
 ```
 
-The sample data intentionally includes imperfect records (extra whitespace, inconsistent capitalization, invalid/missing prices, negative quantities, and duplicate entries) to demonstrate the data cleaning logic. Cleaned data is written to separate output files (`cleaned_products.json`, `cleaned_customers.json`) so the original raw files are never modified.
+The sample data intentionally includes imperfect records (extra whitespace, inconsistent capitalization, invalid/missing prices, negative quantities, and duplicate entries) to demonstrate the data cleaning logic. Cleaned data is written to separate output files (`cleaned_products.json`, `cleaned_customers.json`) so the original raw files are never modified, and this cleaned data is what gets migrated into MySQL.
 
 ## External APIs
 
@@ -134,3 +181,5 @@ Used during new customer registration to verify the city the customer entered. I
 - **Optional item customization:** `OrderItem` accepts an optional `customization` field (defaults to `None`), used for things like a specific letter on a keychain or a message on a bouquet. This is generic across all products rather than hard-coded to one category.
 - **Inheritance example (not used in the live flow):** `PerishableProduct` and `DurableProduct` (in `models/product.py`) demonstrate inheritance and polymorphism for bouquets (perishable) vs resin/hardboard items (durable). They aren't wired into the current dictionary-based flow, but represent how the design would extend if the app became fully object-oriented.
 - **Static and class methods on Product:** `calculate_discounted_price` (static) and `from_dict` (class method) are included to demonstrate these concepts as required by the assignment. They aren't called in the current dictionary-based flow, but represent, respectively, a standalone discount calculation and how raw JSON records would convert into full `Product` objects if the app were fully object-oriented.
+- **Business-meaningful primary keys in the database:** The SQLAlchemy models use the same string IDs as the JSON data (e.g. `P001`, `C001`, `O9`) as primary keys, instead of auto-incrementing integers, so the database stays consistent with the existing business ID scheme.
+- **Credentials kept out of source code:** The MySQL password is loaded from a `.env` file via `python-dotenv` rather than hardcoded, and `.env` is excluded from version control — only `.env.example` (with a placeholder) is committed.
