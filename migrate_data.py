@@ -4,7 +4,7 @@ from models.db_models import DBProduct, DBCustomer, DBOrder, DBOrderItem
 
 
 # ---------------------------------------------------------
-# Step 1: JSON files ko load karna
+# Step 1: Load JSON files
 # ---------------------------------------------------------
 def load_json(filepath):
     with open(filepath, "r", encoding="utf-8") as f:
@@ -12,15 +12,15 @@ def load_json(filepath):
 
 
 # ---------------------------------------------------------
-# Step 2: Duplicate orders ko handle karna
-# Agar same order_id do baar aaye, to sirf AAKHRI (last) wali
-# entry rakhte hain — kyunki wo zyada complete hoti hai
-# (jaise customization field wali)
+# Step 2: Handle duplicate orders
+# If the same order_id appears twice, keep only the LAST
+# entry — it's usually the more complete one
+# (e.g. the one with a customization field)
 # ---------------------------------------------------------
 def remove_duplicate_orders(orders):
     unique_orders = {}
     for order in orders:
-        unique_orders[order["order_id"]] = order   # baad wali entry pehli ko overwrite kar degi
+        unique_orders[order["order_id"]] = order   # later entry overwrites the earlier one
     return list(unique_orders.values())
 
 
@@ -36,7 +36,7 @@ def migrate():
         orders = load_json("data/orders.json")
         orders = remove_duplicate_orders(orders)
 
-        # ---- Products insert karna ----
+        # ---- Insert products ----
         for p in products:
             db_product = DBProduct(
                 product_id=p["product_id"],
@@ -46,9 +46,9 @@ def migrate():
                 quantity=p["quantity"],
                 description=p.get("description", "")
             )
-            db.merge(db_product)   # merge = agar ID already hai to update, warna naya add karo
+            db.merge(db_product)   # merge = update if the ID already exists, otherwise insert new
 
-        # ---- Customers insert karna ----
+        # ---- Insert customers ----
         for c in customers:
             db_customer = DBCustomer(
                 customer_id=c["customer_id"],
@@ -59,10 +59,10 @@ def migrate():
             )
             db.merge(db_customer)
 
-        db.commit()   # products aur customers pehle commit karna zaroori hai
-                       # taake orders unko foreign key se refer kar sakein
+        db.commit()   # products and customers must be committed first
+                       # so orders can reference them via foreign key
 
-        # ---- Orders aur unke items insert karna ----
+        # ---- Insert orders and their items ----
         for o in orders:
             db_order = DBOrder(
                 order_id=o["order_id"],
@@ -70,7 +70,7 @@ def migrate():
                 discount=o.get("discount", 0)
             )
             db.merge(db_order)
-            db.commit()   # order pehle commit, taake order_items usko refer kar sakein
+            db.commit()   # commit the order first, so order_items can reference it
 
             for item in o["items"]:
                 db_item = DBOrderItem(
@@ -82,11 +82,11 @@ def migrate():
                 db.add(db_item)
 
         db.commit()
-        print("✅ Migration complete! Sara data MySQL mein chala gaya.")
+        print("✅ Migration complete! All data has been moved to MySQL.")
 
     except Exception as e:
         db.rollback()
-        print(f"❌ Migration mein error aaya: {e}")
+        print(f"❌ Migration failed with error: {e}")
 
     finally:
         db.close()

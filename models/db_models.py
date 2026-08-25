@@ -6,7 +6,7 @@ from models.database import Base
 class DBProduct(Base):
     __tablename__ = "products"
 
-    product_id = Column(String(20), primary_key=True)   # jaise "P001"
+    product_id = Column(String(20), primary_key=True)   # e.g. "P001"
     name = Column(String(100), nullable=False)
     category = Column(String(50))
     price = Column(Float, nullable=False)
@@ -28,7 +28,7 @@ class DBProduct(Base):
 class DBCustomer(Base):
     __tablename__ = "customers"
 
-    customer_id = Column(String(20), primary_key=True)   # jaise "C001"
+    customer_id = Column(String(20), primary_key=True)   # e.g. "C001"
     customer_name = Column(String(100), nullable=False)
     email = Column(String(100))
     phone = Column(String(20))
@@ -43,7 +43,7 @@ class DBCustomer(Base):
 class DBOrder(Base):
     __tablename__ = "orders"
 
-    order_id = Column(String(20), primary_key=True)   # jaise "O9"
+    order_id = Column(String(20), primary_key=True)   # e.g. "O9"
     customer_id = Column(String(20), ForeignKey("customers.customer_id"))
     discount = Column(Float, default=0)
 
@@ -63,7 +63,7 @@ class DBOrder(Base):
 class DBOrderItem(Base):
     __tablename__ = "order_items"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)   # yahan naya auto ID theek hai, kyunki original data mein item ki apni ID nahi thi
+    id = Column(Integer, primary_key=True, autoincrement=True)   # auto-generated, since original data had no item-level ID
     order_id = Column(String(20), ForeignKey("orders.order_id"))
     product_id = Column(String(20), ForeignKey("products.product_id"))
     quantity = Column(Integer, nullable=False)
