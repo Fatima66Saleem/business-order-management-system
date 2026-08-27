@@ -48,19 +48,19 @@ class Order:
         items_list = []
         for item in self.items:
             items_list.append({
-                "product_id": item.product["product_id"],
-                "product_name": item.product["name"],
-                "quantity": item.quantity,
-                "customization": item.customization,
-                "item_total": item.get_item_total()
-            })
+            "product_id": item.product["product_id"],
+            "product_name": item.product["name"],
+            "quantity": item.quantity,
+            "customization": item.customization,
+            "item_total": item.get_item_total()
+        })
 
-            return {
-                "order_id": self.order_id,
-                "customer_id": self.customer["customer_id"],
-                "customer_name": self.customer["customer_name"],
-                "items": items_list,
-                "subtotal": self.calculate_subtotal(),
-                "discount": self.calculate_discount(),
-                "total": self.calculate_total()
-            }
+        return {
+            "order_id": self.order_id,
+            "customer_id": self.customer["customer_id"],
+            "customer_name": self.customer["customer_name"],
+            "items": items_list,
+            "subtotal": self.calculate_subtotal(),
+            "discount": self.calculate_discount(),
+            "total": self.calculate_total()
+        }

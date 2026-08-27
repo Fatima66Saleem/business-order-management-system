@@ -232,7 +232,7 @@ def create_order():
     if customer_data is None:
         return
 
-    order = Order("O" + str(len(final_customers) + 1), customer_data)
+    order = Order(get_next_order_id(), customer_data)
 
     display_products(final_products)
 
@@ -326,7 +326,32 @@ def show_price_in_usd():
     print(f"Current rate: 1 USD = {rate} PKR")
     print(f"Price in USD: ${usd_price:.2f}\n")
 
+def get_next_order_id():
+    """
+    Looks at existing saved orders and returns the next available
+    order ID (e.g. if the highest existing order is O9, returns O10).
+    """
+    if not os.path.exists("data/orders.json"):
+        return "O1"
 
+    all_orders = load_products("data/orders.json")
+
+    if not all_orders:
+        return "O1"
+
+    # Extract the numeric part of each order_id (e.g. "O9" -> 9)
+    numbers = []
+    for o in all_orders:
+        order_id = o["order_id"]
+        number_part = order_id[1:]   # removes the leading "O"
+        if number_part.isdigit():
+            numbers.append(int(number_part))
+
+    if not numbers:
+        return "O1"
+
+    next_number = max(numbers) + 1
+    return f"O{next_number}"
 # ==========================================================
 # ORDER HISTORY
 # ==========================================================
