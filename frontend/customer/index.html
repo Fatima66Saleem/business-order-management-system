@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Uzfa Creations — Shop</title>
+    <link rel="stylesheet" href="customer.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+    <!-- ─── TOAST ─── -->
+    <div id="toast-container"></div>
+
+    <!-- ─── FLOATING CART BUTTON ─── -->
+    <button class="floating-cart" onclick="toggleCart()" id="floating-cart">
+        🛒
+        <span class="floating-cart-badge" id="floating-cart-count">0</span>
+    </button>
+
+    <!-- ─── CART SIDEBAR ─── -->
+    <div id="cart-overlay" class="cart-overlay hidden" onclick="toggleCart()"></div>
+    <div id="cart-sidebar" class="cart-sidebar">
+        <div class="cart-header">
+            <h3>🛒 Your Cart</h3>
+            <button class="close-cart-btn" onclick="toggleCart()">✕</button>
+        </div>
+        <div id="cart-items-list" class="cart-items">
+            <div class="cart-empty">Your cart is empty 🛍️</div>
+        </div>
+        <div class="cart-footer">
+            <div class="cart-summary">
+                <span>Subtotal:</span>
+                <span id="cart-subtotal">Rs. 0</span>
+            </div>
+            <div class="cart-summary discount" id="discount-row" style="display:none">
+                <span>🎉 Discount:</span>
+                <span id="cart-discount">Rs. 0</span>
+            </div>
+            <div class="cart-summary total">
+                <span>Total:</span>
+                <span id="cart-total">Rs. 0</span>
+            </div>
+            <p class="discount-note">
+                Orders above Rs. 2,000 get 5% off &middot; Above Rs. 5,000 get 10% off!
+            </p>
+            <button class="btn-checkout" onclick="openCheckout()">Proceed to Checkout →</button>
+        </div>
+    </div>
+
+    <!-- ─── CHECKOUT MODAL ─── -->
+    <div id="checkout-modal" class="modal-overlay hidden">
+        <div class="modal-box wide">
+            <h3>📝 Complete Your Order</h3>
+            <form id="checkout-form" class="checkout-form">
+                <div class="form-group">
+                    <label>Your Customer ID</label>
+                    <input type="text" id="checkout-customer-id" placeholder="e.g. C001" required />
+                    <small>
+                        Don't have one?
+                        <a href="#" onclick="showRegisterHint()">Register here</a>
+                    </small>
+                </div>
+                <div class="form-group">
+                    <label>Order ID (optional)</label>
+                    <input type="text" id="checkout-order-id" placeholder="Auto-generated if empty" />
+                </div>
+                <div class="checkout-items-preview" id="checkout-preview"></div>
+                <div class="checkout-total-box" id="checkout-total-box"></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-ghost" onclick="closeCheckout()">Cancel</button>
+                    <button type="submit" class="btn-checkout-confirm">Place Order 🎉</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ─── TRACK ORDER MODAL ─── -->
+    <div id="track-modal" class="modal-overlay hidden">
+        <div class="modal-box wide">
+            <h3>🔍 Track Your Order</h3>
+            <div class="form-group">
+                <label>Enter Order ID</label>
+                <input type="text" id="track-order-id" placeholder="e.g. O10" />
+            </div>
+            <div class="modal-actions">
+                <button class="btn-ghost" onclick="closeModal('track-modal')">Close</button>
+                <button class="btn-checkout-confirm" onclick="trackOrder()">Track</button>
+            </div>
+            <div id="track-result" class="track-result hidden"></div>
+        </div>
+    </div>
+
+    <!-- ─── SCROLL PROGRESS BAR ─── -->
+    <div class="scroll-progress" id="scroll-progress"></div>
+
+    <!-- ─── NAVBAR ─── -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="nav-logo">🌸</span>
+            <span class="nav-name">Uzfa Creations</span>
+        </div>
+        <div class="nav-links">
+            <a href="#shop" onclick="scrollToShop()">Shop</a>
+            <a href="#about">About</a>
+            <button class="track-btn" onclick="openModal('track-modal')">📦 Track Order</button>
+            <button class="cart-trigger" onclick="toggleCart()">
+                🛒 Cart <span id="cart-count" class="cart-count">0</span>
+            </button>
+        </div>
+        <button class="nav-hamburger" id="nav-ham">☰</button>
+    </nav>
+
+    <!-- ─── HERO ─── -->
+    <section class="hero" id="hero">
+        <div class="hero-content">
+            <div class="hero-tag">✨ Handcrafted with Love</div>
+            <h1 class="hero-title">Beautiful Things<br />Made Just For You</h1>
+            <p class="hero-sub">
+                Discover our unique collection of handmade products —
+                each one crafted with care and attention to detail.
+            </p>
+            <div class="hero-actions">
+                <button class="btn-hero-primary" onclick="scrollToShop()">Shop Now 🛍️</button>
+                <button class="btn-hero-ghost" onclick="openModal('track-modal')">Track My Order</button>
+            </div>
+        </div>
+        <div class="hero-visual">🌸</div>
+    </section>
+
+    <!-- ─── FEATURES STRIP ─── -->
+    <section class="features-strip">
+        <div class="feature-item">✂️ <span>Handcrafted</span></div>
+        <div class="feature-item">🚀 <span>Fast Delivery</span></div>
+        <div class="feature-item">💝 <span>Custom Orders</span></div>
+        <div class="feature-item">🏷️ <span>Best Prices</span></div>
+    </section>
+
+    <!-- ─── SHOP SECTION ─── -->
+    <section class="shop-section" id="shop">
+        <div class="shop-header">
+            <div>
+                <h2>Our Products</h2>
+                <p>Browse our full collection</p>
+            </div>
+            <div class="shop-controls">
+                <input type="search" id="shop-search" placeholder="🔍 Search products..." class="shop-search" />
+            </div>
+        </div>
+
+        <!-- Category filters with sliding indicator -->
+        <div class="category-filters-wrapper">
+            <div id="category-filters" class="category-filters">
+                <button class="cat-btn active" data-cat="">All</button>
+            </div>
+            <div class="filter-slider" id="filter-slider"></div>
+        </div>
+
+        <!-- Loading -->
+        <div id="shop-loading" class="spinner-wrap">
+            <div class="spinner"></div>
+        </div>
+
+        <!-- Product Grid -->
+        <div id="product-grid" class="product-grid hidden"></div>
+        <div id="shop-empty" class="shop-empty hidden">No products found 😔</div>
+    </section>
+
+    <!-- ─── ABOUT ─── -->
+    <section class="about-section" id="about">
+        <div class="about-text">
+            <h2>About Uzfa Creations</h2>
+            <p>
+                We are a passionate small business dedicated to creating beautiful,
+                handcrafted products. Every item in our shop is made with love,
+                using premium materials and traditional craftsmanship.
+            </p>
+            <p>
+                Our mission is to bring unique, meaningful pieces to your life —
+                whether it's a gift for someone special or a treat for yourself.
+            </p>
+            <div class="about-stats">
+                <div class="about-stat">
+                    <span id="ab-products">—</span>
+                    <label>Products</label>
+                </div>
+                <div class="about-stat">
+                    <span id="ab-orders">—</span>
+                    <label>Orders Served</label>
+                </div>
+                <div class="about-stat">
+                    <span id="ab-customers">—</span>
+                    <label>Happy Customers</label>
+                </div>
+            </div>
+        </div>
+        <div class="about-visual">🌸✂️💝</div>
+    </section>
+
+    <!-- ─── FOOTER ─── -->
+    <footer class="footer">
+        <div class="footer-brand">
+            <span>🌸 Uzfa Creations</span>
+        </div>
+        <p>Handcrafted with ❤️ — All Rights Reserved &copy; 2025</p>
+        <div class="footer-links">
+            <a href="../admin/index.html">Admin Panel</a>
+            &middot;
+            <a href="../index.html">Home</a>
+        </div>
+    </footer>
+
+    <script src="customer.js"></script>
+</body>
+</html>

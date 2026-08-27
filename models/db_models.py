@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, String, Float, ForeignKey, Text
+from sqlalchemy import Column, Integer, String, Float, ForeignKey, Text, DateTime
+from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from models.database import Base
 
@@ -46,9 +47,11 @@ class DBOrder(Base):
     order_id = Column(String(20), primary_key=True)   # e.g. "O9"
     customer_id = Column(String(20), ForeignKey("customers.customer_id"))
     discount = Column(Float, default=0)
+    status = Column(String(20), default="Pending")    # Pending / Processing / Delivered / Cancelled
+    created_at = Column(DateTime, server_default=func.now())
 
     customer = relationship("DBCustomer", back_populates="orders")
-    items = relationship("DBOrderItem", back_populates="order")
+    items = relationship("DBOrderItem", back_populates="order", cascade="all, delete-orphan")
 
     def calculate_subtotal(self):
         subtotal = 0

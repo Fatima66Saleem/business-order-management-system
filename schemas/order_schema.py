@@ -16,9 +16,10 @@ class OrderCreate(BaseModel):
     items: list[OrderItemCreate]   # this is the "nested" part — a list of items inside
 
 
-# Shape of one item in a response (includes item_total)
+# Shape of one item in a response (includes item_total and product_name)
 class OrderItemResponse(BaseModel):
     product_id: str
+    product_name: Optional[str] = None
     quantity: int
     customization: Optional[str] = None
     item_total: float
@@ -28,7 +29,10 @@ class OrderItemResponse(BaseModel):
 class OrderResponse(BaseModel):
     order_id: str
     customer_id: str
+    customer_name: Optional[str] = None
+    status: Optional[str] = "Pending"
+    created_at: Optional[str] = None
     discount: float
     subtotal: float
     total: float
-    items: list[OrderItemResponse]
+    items: list[OrderItemResponse]
