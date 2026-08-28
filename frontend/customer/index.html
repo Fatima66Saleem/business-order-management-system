@@ -41,6 +41,7 @@
                 <span>Total:</span>
                 <span id="cart-total">Rs. 0</span>
             </div>
+            <div id="cart-usd-total" class="cart-usd-total"></div>
             <p class="discount-note">
                 Orders above Rs. 2,000 get 5% off &middot; Above Rs. 5,000 get 10% off!
             </p>
@@ -58,7 +59,8 @@
                     <input type="text" id="checkout-customer-id" placeholder="e.g. C001" required />
                     <small>
                         Don't have one?
-                        <a href="#" onclick="showRegisterHint()">Register here</a>
+                        <a href="#" onclick="openRegisterModal(); return false;">Register here</a>
+                        · <a href="#" onclick="openModal('lookup-modal'); return false;">Forgot your ID?</a>
                     </small>
                 </div>
                 <div class="form-group">
@@ -70,6 +72,50 @@
                 <div class="modal-actions">
                     <button type="button" class="btn-ghost" onclick="closeCheckout()">Cancel</button>
                     <button type="submit" class="btn-checkout-confirm">Place Order 🎉</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ─── CUSTOMER ID LOOKUP MODAL ─── -->
+    <div id="lookup-modal" class="modal-overlay hidden">
+        <div class="modal-box wide">
+            <h3>🔎 Find Your Customer ID</h3>
+            <p>Enter the phone number or email used during registration. Your ID will be filled automatically.</p>
+            <form id="lookup-form" class="checkout-form">
+                <div class="form-group"><label>Registered phone</label><input type="tel" id="lookup-phone" placeholder="e.g. 03121633150" /></div>
+                <div class="lookup-or">OR</div>
+                <div class="form-group"><label>Registered email</label><input type="email" id="lookup-email" placeholder="e.g. ali@example.com" /></div>
+                <p id="lookup-message" class="review-message" role="status"></p>
+                <div class="modal-actions"><button type="button" class="btn-ghost" onclick="closeModal('lookup-modal')">Cancel</button><button type="submit" class="btn-checkout-confirm">Find My ID</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ─── REGISTER MODAL ─── -->
+    <div id="register-modal" class="modal-overlay hidden">
+        <div class="modal-box wide">
+            <h3>👤 Create Your Customer Account</h3>
+            <form id="register-form" class="checkout-form">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="reg-name" placeholder="e.g. Ali Khan" required />
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="reg-email" placeholder="e.g. ali@example.com" />
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="text" id="reg-phone" placeholder="e.g. 03001234567" />
+                </div>
+                <div class="form-group">
+                    <label>City / Address</label>
+                    <input type="text" id="reg-address" placeholder="e.g. Lahore" />
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-ghost" onclick="closeRegisterModal()">Cancel</button>
+                    <button type="submit" class="btn-checkout-confirm">Create Account</button>
                 </div>
             </form>
         </div>
@@ -91,18 +137,49 @@
         </div>
     </div>
 
+    <!-- ─── CUSTOMIZATION MODAL ─── -->
+    <div id="customization-modal" class="modal-overlay hidden">
+        <div class="modal-box wide customization-box">
+            <span class="section-kicker">Make it yours</span>
+            <h3 id="customization-product-name">Customize your item</h3>
+            <p class="customization-note">Add your preferred details below. These instructions will be shared with our team before we prepare your order.</p>
+            <div class="customization-grid">
+                <div class="form-group"><label>Colour / theme</label><input type="text" id="custom-color" placeholder="e.g. pink and white" /></div>
+                <div class="form-group"><label>Name / initials</label><input type="text" id="custom-name" placeholder="e.g. Ayesha or AK" /></div>
+            </div>
+            <div class="form-group"><label>Personal message</label><input type="text" id="custom-message" placeholder="e.g. Happy Birthday!" /></div>
+            <div class="form-group"><label>Extra instructions</label><textarea id="custom-notes" rows="3" maxlength="500" placeholder="Any special request for size, design or packing..."></textarea></div>
+            <div class="modal-actions">
+                <button type="button" class="btn-ghost" onclick="closeModal('customization-modal')">Cancel</button>
+                <button type="button" class="btn-ghost" onclick="addCustomizedToCart(true)">Add as shown</button>
+                <button type="button" class="btn-checkout-confirm" onclick="addCustomizedToCart(false)">Add to Cart ✨</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── PRODUCT DETAIL GALLERY ─── -->
+    <div id="product-detail-modal" class="modal-overlay hidden">
+        <div class="modal-box product-detail-box wide">
+            <button type="button" class="detail-close" onclick="closeModal('product-detail-modal')" aria-label="Close product details">×</button>
+            <div id="product-detail-content"></div>
+        </div>
+    </div>
+
     <!-- ─── SCROLL PROGRESS BAR ─── -->
     <div class="scroll-progress" id="scroll-progress"></div>
 
     <!-- ─── NAVBAR ─── -->
     <nav class="navbar">
         <div class="nav-brand">
-            <span class="nav-logo">🌸</span>
+            <img class="nav-logo" src="assets/uzfa_logo.png" alt="Uzfa Creations" />
             <span class="nav-name">Uzfa Creations</span>
         </div>
         <div class="nav-links">
-            <a href="#shop" onclick="scrollToShop()">Shop</a>
-            <a href="#about">About</a>
+              <a href="#shop" onclick="scrollToShop()">Shop</a>
+              <a href="#offers">Offers</a>
+              <a href="about.html">About</a>
+            <a href="contact.html">Contact</a>
+            <a href="reviews.html">Reviews</a>
             <button class="track-btn" onclick="openModal('track-modal')">📦 Track Order</button>
             <button class="cart-trigger" onclick="toggleCart()">
                 🛒 Cart <span id="cart-count" class="cart-count">0</span>
@@ -128,6 +205,33 @@
         <div class="hero-visual">🌸</div>
     </section>
 
+        <!-- ─── OFFERS ─── -->
+        <section class="offers-section" id="offers">
+            <div class="section-heading centered">
+                <span class="section-kicker">Shop more, save more</span>
+                <h2>Simple savings for every order</h2>
+                <p>Your discount is applied automatically at checkout.</p>
+            </div>
+            <div class="offers-grid">
+                <article class="offer-card">
+                    <span class="offer-amount">5% OFF</span>
+                    <strong>Orders from Rs. 2,000</strong>
+                    <span>Perfect for thoughtful gifts and small bundles.</span>
+                </article>
+                <article class="offer-card featured">
+                    <span class="offer-label">Best value</span>
+                    <span class="offer-amount">10% OFF</span>
+                    <strong>Orders above Rs. 5,000</strong>
+                    <span>Build a bigger collection and enjoy the biggest saving.</span>
+                </article>
+                <article class="offer-card">
+                    <span class="offer-amount">FREE CUSTOM</span>
+                    <strong>Selected handmade items</strong>
+                    <span>Add your message, colour or initials where available.</span>
+                </article>
+            </div>
+        </section>
+
     <!-- ─── FEATURES STRIP ─── -->
     <section class="features-strip">
         <div class="feature-item">✂️ <span>Handcrafted</span></div>
@@ -145,6 +249,10 @@
             </div>
             <div class="shop-controls">
                 <input type="search" id="shop-search" placeholder="🔍 Search products..." class="shop-search" />
+                <div class="price-filter-wrap">
+                    <span class="price-filter-label">Price range</span>
+                    <div class="price-range-controls"><input type="number" id="shop-min-price" placeholder="Min Rs." min="0" /><span class="price-dash">to</span><input type="number" id="shop-max-price" placeholder="Max Rs." min="0" /><button type="button" class="clear-filter-btn" onclick="clearPriceFilter()" aria-label="Clear price range">Clear</button></div>
+                </div>
             </div>
         </div>
 
@@ -164,6 +272,21 @@
         <!-- Product Grid -->
         <div id="product-grid" class="product-grid hidden"></div>
         <div id="shop-empty" class="shop-empty hidden">No products found 😔</div>
+    </section>
+
+    <!-- ─── REVIEWS ─── -->
+    <section class="reviews-section" id="reviews">
+        <div class="section-heading centered">
+            <span class="section-kicker">Customer reviews</span>
+            <h2>Share your experience</h2>
+            <p>See what our customers say about their Uzfa Creations experience.</p>
+        </div>
+        <div class="rating-summary">
+            <strong id="reviews-average">—</strong>
+            <div><div class="stars" id="reviews-stars" aria-label="Average customer rating">★★★★★</div><span id="reviews-count">No reviews yet</span></div>
+        </div>
+        <div id="reviews-list" class="reviews-grid"><p class="reviews-empty">Reviews will appear here after customers share them.</p></div>
+        <a class="btn-hero-primary reviews-page-link" href="reviews.html">See all reviews & share yours</a>
     </section>
 
     <!-- ─── ABOUT ─── -->
@@ -199,15 +322,11 @@
 
     <!-- ─── FOOTER ─── -->
     <footer class="footer">
-        <div class="footer-brand">
-            <span>🌸 Uzfa Creations</span>
-        </div>
+        <div class="footer-brand"><img src="assets/uzfa_logo.png" alt="Uzfa Creations" /></div>
         <p>Handcrafted with ❤️ — All Rights Reserved &copy; 2025</p>
-        <div class="footer-links">
-            <a href="../admin/index.html">Admin Panel</a>
-            &middot;
-            <a href="../index.html">Home</a>
-        </div>
+        <div class="footer-contact"><a href="tel:03121633150"><span class="footer-icon phone-icon">☎</span> 0312 1633150</a><a href="https://wa.me/923121633150" target="_blank" rel="noopener"><img class="footer-icon" src="https://cdn.simpleicons.org/whatsapp/25D366" alt="" /> WhatsApp</a></div>
+        <div class="social-links"><a href="https://youtube.com/@uzfacreations?si=7QExLx3jJGVnaBSm" target="_blank" rel="noopener"><img class="footer-icon" src="https://cdn.simpleicons.org/youtube/FF0000" alt="" /> YouTube</a><a href="https://www.instagram.com/uzfacreations?igsi=Ym44YXc0OXFiZ2Ez" target="_blank" rel="noopener"><img class="footer-icon" src="https://cdn.simpleicons.org/instagram/E4405F" alt="" /> Instagram</a></div>
+        <div class="footer-links"><a href="../admin/index.html">Admin Panel</a> · <a href="../index.html">Home</a> · <a href="contact.html">Contact</a> · <a href="reviews.html">Reviews</a></div>
     </footer>
 
     <script src="customer.js"></script>

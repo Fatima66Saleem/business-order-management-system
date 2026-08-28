@@ -4,7 +4,7 @@ This document explains where and how I used AI assistance (Claude) during the de
 
 ## How I used AI
 
-I used AI mainly as a learning and debugging assistant to understand Python concepts I hadn't fully grasped from my course, and to get guidance on how to structure the application. I wrote and typed all the code myself, tested it, and fixed issues as they came up. When I didn't understand something, I asked for a simpler explanation before moving forward.
+I used AI mainly as a learning, design, and debugging assistant to understand Python concepts, plan the web application, and investigate issues. I reviewed the generated suggestions, adapted them to this project, tested the changes, and fixed issues as they came up. When I didn't understand something, I asked for a simpler explanation before moving forward.
 
 ## Key situations where I used AI
 
@@ -62,6 +62,24 @@ After moving my database password into a `.env` file for security, I got an "Acc
 **18. Securing credentials before pushing to GitHub**
 Before pushing this project to my GitHub repository, I asked AI about the fact that my database password was hardcoded in `database.py`. AI explained why this is a bad practice even for a private repo, and helped me move the password into a `.env` file (excluded from Git via `.gitignore`), with a `.env.example` template committed instead so the setup steps are documented without exposing the real password.
 
+**19. Replacing the command-line interface with a web application**
+I asked AI to compare the old CLI menu features with the customer shop, admin dashboard, and FastAPI backend. This helped identify which workflows belonged to customers and which belonged to administrators. The legacy CLI entrypoint was removed after its supported features were represented in the web application.
+
+**20. Customer reviews and ratings**
+I asked AI how to let real customers submit reviews instead of displaying fabricated testimonials. AI helped design a `reviews` table linked to `customers`, API validation for registered Customer IDs, and customer/admin interfaces that calculate and display the live average rating.
+
+**21. Product customization workflow**
+I asked AI to replace browser prompt dialogs with a proper customization form. The resulting workflow lets customers add colour/theme, name or initials, a personal message, and extra instructions. These details are stored on each order item and shown to the administrator.
+
+**22. MySQL persistence and transaction safety**
+I asked AI to audit which actions were persisted in MySQL. This confirmed that product/customer changes, orders, stock changes, order statuses, customizations, and reviews use the FastAPI/SQLAlchemy layer. AI also suggested connection health settings and rollback handling when an order or review commit fails.
+
+**23. Completing the former CLI reports in the UI**
+I asked AI to check for CLI features that were not visible in the web interface. This led to inventory value, category counts, low/out-of-stock filters, and price-range filters in the admin/customer interfaces, with reusable product report endpoints in the backend.
+
+**24. Customer identity convenience**
+I asked AI how customers could place orders and submit reviews without repeatedly remembering their generated ID. The browser remembers the convenience ID locally and auto-fills it, while the authoritative customer, order, and review records remain in MySQL.
+
 ## What I did not do
 
-I did not copy-paste any code without understanding it. Every function was typed by me, and I can explain the purpose and logic of every part of this application.
+I did not add AI suggestions blindly. I reviewed the implementation, checked the surrounding code, ran syntax/diagnostic validation, and can explain the purpose and logic of the application and its main workflows.

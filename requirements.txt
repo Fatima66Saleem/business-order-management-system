@@ -1,4 +1,13 @@
-requests
-sqlalchemy
-mysql-connector-python
-python-dotenv
+# External API calls
+requests>=2.31
+
+# Database and configuration
+SQLAlchemy>=2.0
+mysql-connector-python>=8.0
+python-dotenv>=1.0
+
+# FastAPI web application
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+pydantic>=2.0

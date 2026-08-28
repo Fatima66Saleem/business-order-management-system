@@ -13,8 +13,21 @@ class DBProduct(Base):
     price = Column(Float, nullable=False)
     quantity = Column(Integer, default=0)
     description = Column(Text)
+    image_url = Column(String(255), nullable=True)
 
     order_items = relationship("DBOrderItem", back_populates="product")
+    images = relationship("DBProductImage", back_populates="product", cascade="all, delete-orphan", order_by="DBProductImage.sort_order")
+
+    @property
+    def image_urls(self):
+        urls = [image.image_url for image in self.images]
+        if self.image_url and self.image_url not in urls:
+            urls.insert(0, self.image_url)
+        return urls
+
+    @property
+    def image_items(self):
+        return [{"id": image.id, "image_url": image.image_url} for image in self.images]
 
     def is_available(self):
         return self.quantity > 0
@@ -36,9 +49,21 @@ class DBCustomer(Base):
     address = Column(String(255))
 
     orders = relationship("DBOrder", back_populates="customer")
+    reviews = relationship("DBReview", back_populates="customer", cascade="all, delete-orphan")
 
     def __str__(self):
         return f"Name: {self.customer_name}\nEmail: {self.email}\nPhone: {self.phone}\nAddress: {self.address}"
+
+
+class DBProductImage(Base):
+    __tablename__ = "product_images"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    product_id = Column(String(20), ForeignKey("products.product_id"), nullable=False)
+    image_url = Column(String(255), nullable=False)
+    sort_order = Column(Integer, default=0, nullable=False)
+
+    product = relationship("DBProduct", back_populates="images")
 
 
 class DBOrder(Base):
@@ -61,6 +86,18 @@ class DBOrder(Base):
 
     def calculate_total(self):
         return self.calculate_subtotal() - self.discount
+
+
+class DBReview(Base):
+    __tablename__ = "reviews"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    customer_id = Column(String(20), ForeignKey("customers.customer_id"), nullable=False)
+    rating = Column(Integer, nullable=False)
+    comment = Column(Text, nullable=False)
+    created_at = Column(DateTime, server_default=func.now())
+
+    customer = relationship("DBCustomer", back_populates="reviews")
 
 
 class DBOrderItem(Base):

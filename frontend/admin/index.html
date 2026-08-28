@@ -53,6 +53,7 @@
                     <label>Description</label>
                     <input type="text" id="edit-product-desc" />
                 </div>
+                <div class="form-group"><label>Product images</label><div id="edit-current-images" class="image-preview-list"></div><input type="file" id="edit-product-image" accept="image/jpeg,image/png,image/webp,image/gif" multiple /><div id="edit-image-preview" class="image-preview-list"></div><small class="image-help">Select one or more new images to add to this product gallery.</small></div>
                 <div class="modal-actions">
                     <button type="button" class="btn-ghost" onclick="closeModal('edit-product-modal')">Cancel</button>
                     <button type="submit" class="btn-primary">Save Changes</button>
@@ -99,7 +100,7 @@
         <!-- ========== SIDEBAR ========== -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-brand">
-                <span class="brand-icon">🌸</span>
+                <img class="brand-icon" src="../customer/assets/uzfa_logo.png" alt="Uzfa Creations" />
                 <div>
                     <span class="brand-name">Uzfa Creations</span>
                     <span class="brand-role">Admin Panel</span>
@@ -122,6 +123,10 @@
                 <button class="nav-item" data-tab="orders">
                     <span class="nav-icon">🧾</span>
                     <span>Orders</span>
+                </button>
+                <button class="nav-item" data-tab="reviews">
+                    <span class="nav-icon">⭐</span>
+                    <span>Reviews</span>
                 </button>
                 <button class="nav-item" data-tab="upload">
                     <span class="nav-icon">📤</span>
@@ -187,6 +192,10 @@
                             <div class="kpi-value" id="d-revenue">—</div>
                         </div>
                     </div>
+                    <div class="kpi-card purple">
+                        <div class="kpi-icon">📈</div>
+                        <div><div class="kpi-label">Inventory Value</div><div class="kpi-value" id="d-inventory-value">—</div></div>
+                    </div>
                 </div>
 
                 <div class="dash-grid">
@@ -229,6 +238,8 @@
                         <input type="number" id="p-price" placeholder="Price" step="0.01" min="0" required />
                         <input type="number" id="p-qty" placeholder="Qty" min="0" required />
                         <input type="text" id="p-desc" placeholder="Description (optional)" />
+                        <input type="file" id="p-image" accept="image/jpeg,image/png,image/webp,image/gif" multiple />
+                        <div id="new-image-preview" class="image-preview-list"></div>
                         <button type="submit" class="btn-primary">+ Add</button>
                     </form>
                 </div>
@@ -236,18 +247,22 @@
                 <div class="card">
                     <div class="table-toolbar">
                         <input type="search" id="product-search" placeholder="🔍 Search products..." class="search-input" />
+                        <select id="product-stock-filter" class="filter-select"><option value="">All stock</option><option value="low">Low stock</option><option value="out">Out of stock</option></select>
+                        <input type="number" id="product-min-price" placeholder="Min price" min="0" class="price-filter" />
+                        <input type="number" id="product-max-price" placeholder="Max price" min="0" class="price-filter" />
                     </div>
                     <div class="table-wrap">
                         <table>
                             <thead>
                                 <tr>
-                                    <th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Description</th><th>Actions</th>
+                                    <th>Image</th><th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Description</th><th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="products-tbody"></tbody>
                         </table>
                     </div>
                     <div id="products-empty" class="empty-state hidden">No products found</div>
+                    <div id="category-counts" class="category-counts"></div>
                 </div>
             </section>
 
@@ -336,6 +351,19 @@
                 </div>
             </section>
 
+            <!-- ========== REVIEWS ========== -->
+            <section id="reviews" class="tab-pane">
+                <div class="page-header">
+                    <h1>Customer Reviews</h1>
+                    <p>See the ratings and feedback shared by customers</p>
+                </div>
+                <div class="card review-admin-summary">
+                    <div><span class="kpi-label">Average Rating</span><strong id="admin-reviews-average">—</strong></div>
+                    <div><span class="kpi-label">Total Reviews</span><strong id="admin-reviews-count">0</strong></div>
+                </div>
+                <div id="admin-reviews-list" class="admin-reviews-list"><div class="empty-state">Loading reviews...</div></div>
+            </section>
+
             <!-- ========== UPLOAD ========== -->
             <section id="upload" class="tab-pane">
                 <div class="page-header">
@@ -375,28 +403,6 @@
                 <div class="page-header">
                     <h1>Settings</h1>
                     <p>Configure your business settings</p>
-                </div>
-
-                <div class="card">
-                    <h3 class="card-title">🌐 API Settings</h3>
-                    <div class="settings-grid">
-                        <div class="setting-item">
-                            <div class="setting-icon">💱</div>
-                            <div>
-                                <h4>Exchange Rate API</h4>
-                                <p class="setting-status" id="exchange-status">Checking...</p>
-                            </div>
-                            <button class="btn-ghost" onclick="testExchangeAPI()">Test</button>
-                        </div>
-                        <div class="setting-item">
-                            <div class="setting-icon">📍</div>
-                            <div>
-                                <h4>Geocoding API</h4>
-                                <p class="setting-status" id="geocode-status">Checking...</p>
-                            </div>
-                            <button class="btn-ghost" onclick="testGeocodeAPI()">Test</button>
-                        </div>
-                    </div>
                 </div>
 
                 <div class="card">

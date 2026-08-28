@@ -67,6 +67,7 @@ const tabNames = {
     products: "Products",
     customers: "Customers",
     orders: "Orders",
+    reviews: "Reviews",
     upload: "Upload Data",
     settings: "Settings"
 };
@@ -91,10 +92,7 @@ document.querySelectorAll(".nav-item").forEach(btn => {
             loadOrders();
             populateCustomerSelect();
         }
-        if (tab === "settings") {
-            testExchangeAPI();
-            testGeocodeAPI();
-        }
+        if (tab === "reviews") loadReviews();
     });
 });
 
@@ -142,10 +140,11 @@ async function apiFetch(path, options = {}) {
 // ============================================================
 async function loadDashboard() {
     try {
-        const [products, customers, orders] = await Promise.all([
+        const [products, customers, orders, summary] = await Promise.all([
             apiFetch("/products/"),
             apiFetch("/customers/"),
-            apiFetch("/orders/")
+            apiFetch("/orders/"),
+            apiFetch("/products/reports/summary")
         ]);
 
         allProducts = products;
@@ -159,6 +158,7 @@ async function loadDashboard() {
 
         const revenue = orders.reduce((s, o) => s + o.total, 0);
         animateCounter("d-revenue", revenue, true);
+        animateCounter("d-inventory-value", summary.inventory_value, true);
 
         // Stock alerts
         const alertEl = document.getElementById("stock-alerts-list");
@@ -228,10 +228,31 @@ function animateCounter(id, target, isCurrency = false) {
 async function loadProducts() {
     try {
         allProducts = await apiFetch("/products/");
-        renderProducts(allProducts);
+        renderProducts(getFilteredProducts());
+        renderCategoryCounts();
     } catch (e) {
         toast("Failed to load products: " + e.message, "error");
     }
+}
+
+function getFilteredProducts() {
+    const query = document.getElementById("product-search").value.toLowerCase();
+    const stock = document.getElementById("product-stock-filter").value;
+    const min = Number(document.getElementById("product-min-price").value) || 0;
+    const maxValue = document.getElementById("product-max-price").value;
+    const max = maxValue === "" ? Infinity : Number(maxValue);
+    return allProducts.filter(product =>
+        (!query || `${product.product_id} ${product.name} ${product.category}`.toLowerCase().includes(query)) &&
+        (!stock || (stock === "out" ? product.quantity === 0 : product.quantity > 0 && product.quantity <= 5)) &&
+        product.price >= min && product.price <= max
+    );
+}
+
+function renderCategoryCounts() {
+    const counts = {};
+    allProducts.forEach(product => { counts[product.category] = (counts[product.category] || 0) + 1; });
+    document.getElementById("category-counts").innerHTML = Object.entries(counts)
+        .map(([category, count]) => `<span>${category}: <strong>${count}</strong></span>`).join("");
 }
 
 function renderProducts(list) {
@@ -260,6 +281,7 @@ function renderProducts(list) {
         const qtyClass = p.quantity === 0 ? "out" : p.quantity <= 5 ? "low" : "ok";
         return `
         <tr>
+            <td>${p.image_url ? `<img class="product-thumb" src="${API}${p.image_url}" alt="${p.name}">` : '<span class="product-thumb-placeholder">🌸</span>'}</td>
             <td><strong>${p.product_id}</strong></td>
             <td>${p.name}</td>
             <td>${p.category}</td>
@@ -267,12 +289,56 @@ function renderProducts(list) {
             <td><span class="qty-badge ${qtyClass}">${p.quantity}</span></td>
             <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.description || "—"}</td>
             <td>
-                <button class="action-btn edit"   onclick='openEditProduct(${JSON.stringify(p)})'>✏️ Edit</button>
+                <button class="action-btn edit"   onclick="openEditProduct('${p.product_id}')">✏️ Edit</button>
                 <button class="action-btn delete" onclick="confirmDeleteProduct('${p.product_id}')">🗑️ Del</button>
             </td>
         </tr>`;
     }).join("");
 }
+
+async function uploadProductGallery(productId, files) {
+    if (!files || files.length === 0) return;
+    const formData = new FormData();
+    Array.from(files).forEach(file => formData.append("images", file));
+    const response = await fetch(`${API}/products/${productId}/gallery`, { method: "POST", body: formData });
+    if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.detail || "Image gallery upload failed");
+    }
+}
+
+function showImagePreviews(inputId, previewId) {
+    const input = document.getElementById(inputId);
+    const preview = document.getElementById(previewId);
+    if (!input || !preview) return;
+    preview.innerHTML = Array.from(input.files).slice(0, 10).map(file => {
+        const url = URL.createObjectURL(file);
+        return `<span class="image-preview-item"><img src="${url}" alt="Selected product image" /><small>${file.name}</small></span>`;
+    }).join("");
+}
+
+function showCurrentProductImages(product) {
+    const preview = document.getElementById("edit-current-images");
+    const images = product.image_items?.length ? product.image_items : (product.image_url ? [{ image_url: product.image_url }] : []);
+    preview.innerHTML = images.length
+        ? `<span class="image-preview-label">Current gallery (${images.length})</span>` + images.map(image => `<span class="image-preview-item"><img src="${API}${image.image_url}" alt="Current product image" /><small>Saved image</small>${image.id ? `<button type="button" class="remove-image-btn" onclick="deleteProductGalleryImage('${product.product_id}', ${image.id})">Remove</button>` : ""}</span>`).join("")
+        : `<span class="image-preview-label">No saved images yet</span>`;
+}
+
+async function deleteProductGalleryImage(productId, imageId) {
+    if (!confirm("Remove this image from the product gallery?")) return;
+    try {
+        await apiFetch(`/products/${productId}/gallery/${imageId}`, { method: "DELETE" });
+        toast("Gallery image removed");
+        await loadProducts();
+        openEditProduct(productId);
+    } catch (error) {
+        toast("Could not remove image: " + error.message, "error");
+    }
+}
+
+document.getElementById("p-image").addEventListener("change", () => showImagePreviews("p-image", "new-image-preview"));
+document.getElementById("edit-product-image").addEventListener("change", () => showImagePreviews("edit-product-image", "edit-image-preview"));
 
 // Add product
 document.getElementById("product-form").addEventListener("submit", async e => {
@@ -296,6 +362,7 @@ document.getElementById("product-form").addEventListener("submit", async e => {
             method: "POST",
             body: JSON.stringify(body)
         });
+        await uploadProductGallery(body.product_id, document.getElementById("p-image").files);
         e.target.reset();
         toast("Product added successfully! 📦");
         loadProducts();
@@ -305,13 +372,21 @@ document.getElementById("product-form").addEventListener("submit", async e => {
 });
 
 // Edit product
-function openEditProduct(p) {
+function openEditProduct(productId) {
+    const p = allProducts.find(x => x.product_id === productId);
+    if (!p) {
+        toast("Product not found", "error");
+        return;
+    }
     document.getElementById("edit-product-id").value = p.product_id;
     document.getElementById("edit-product-name").value = p.name;
     document.getElementById("edit-product-category").value = p.category;
     document.getElementById("edit-product-price").value = p.price;
     document.getElementById("edit-product-quantity").value = p.quantity;
     document.getElementById("edit-product-desc").value = p.description || "";
+    document.getElementById("edit-product-image").value = "";
+    showCurrentProductImages(p);
+    document.getElementById("edit-image-preview").innerHTML = "";
     openModal("edit-product-modal");
 }
 
@@ -331,6 +406,7 @@ document.getElementById("edit-product-form").addEventListener("submit", async e 
             method: "PUT",
             body: JSON.stringify(body)
         });
+        await uploadProductGallery(id, document.getElementById("edit-product-image").files);
         closeModal("edit-product-modal");
         toast("Product updated! ✏️");
         loadProducts();
@@ -354,13 +430,11 @@ function confirmDeleteProduct(id) {
 
 // Search products
 document.getElementById("product-search").addEventListener("input", e => {
-    const q = e.target.value.toLowerCase();
-    const filtered = allProducts.filter(p =>
-        p.product_id.toLowerCase().includes(q) ||
-        p.name.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q)
-    );
-    renderProducts(filtered);
+    renderProducts(getFilteredProducts());
+});
+
+["product-stock-filter", "product-min-price", "product-max-price"].forEach(id => {
+    document.getElementById(id).addEventListener("input", () => renderProducts(getFilteredProducts()));
 });
 
 // ============================================================
@@ -394,7 +468,7 @@ function renderCustomers(list) {
             <td>${c.phone || "—"}</td>
             <td>${c.address || "—"}</td>
             <td>
-                <button class="action-btn edit"   onclick='openEditCustomer(${JSON.stringify(c)})'>✏️ Edit</button>
+                <button class="action-btn edit"   onclick="openEditCustomer('${c.customer_id}')">✏️ Edit</button>
                 <button class="action-btn delete" onclick="confirmDeleteCustomer('${c.customer_id}')">🗑️ Del</button>
             </td>
         </tr>
@@ -467,7 +541,12 @@ async function verifyCity(cityName) {
 }
 
 // Edit customer
-function openEditCustomer(c) {
+function openEditCustomer(customerId) {
+    const c = allCustomers.find(x => x.customer_id === customerId);
+    if (!c) {
+        toast("Customer not found", "error");
+        return;
+    }
     document.getElementById("edit-customer-id").value = c.customer_id;
     document.getElementById("edit-customer-name").value = c.customer_name;
     document.getElementById("edit-customer-email").value = c.email || "";
@@ -615,6 +694,30 @@ async function loadOrders() {
         renderOrders(allOrders);
     } catch (e) {
         toast("Failed to load orders: " + e.message, "error");
+    }
+}
+
+async function loadReviews() {
+    try {
+        const reviews = await apiFetch("/reviews/");
+        const list = document.getElementById("admin-reviews-list");
+        document.getElementById("admin-reviews-count").textContent = reviews.length;
+        if (!reviews.length) {
+            document.getElementById("admin-reviews-average").textContent = "—";
+            list.innerHTML = `<div class="empty-state">No customer reviews yet</div>`;
+            return;
+        }
+        const average = reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;
+        document.getElementById("admin-reviews-average").textContent = average.toFixed(1) + " / 5";
+        list.innerHTML = reviews.map(review => `
+            <article class="admin-review-card">
+                <div class="admin-review-top"><strong>${review.customer_name}</strong><span class="stars">${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}</span></div>
+                <p>${review.comment}</p>
+                <small>${review.created_at ? new Date(review.created_at).toLocaleDateString("en-PK") : ""} · ${review.customer_id}</small>
+            </article>
+        `).join("");
+    } catch (error) {
+        toast("Could not load reviews: " + error.message, "error");
     }
 }
 
@@ -785,66 +888,18 @@ async function uploadFile(type) {
 }
 
 // ============================================================
-// SETTINGS - API Tests
-// ============================================================
-async function testExchangeAPI() {
-    const statusEl = document.getElementById('exchange-status');
-    statusEl.textContent = 'Checking...';
-    statusEl.className = 'setting-status checking';
-
-    try {
-        const response = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
-        const data = await response.json();
-        if (data.rates && data.rates.PKR) {
-            statusEl.textContent = `✅ Online — 1 USD = ${data.rates.PKR.toFixed(2)} PKR`;
-            statusEl.className = 'setting-status online';
-            toast('Exchange rate API is working!', 'success');
-        } else {
-            statusEl.textContent = '⚠️ API returned unexpected format';
-            statusEl.className = 'setting-status offline';
-        }
-    } catch {
-        statusEl.textContent = '❌ Offline — Check your connection';
-        statusEl.className = 'setting-status offline';
-        toast('Exchange rate API is offline', 'error');
-    }
-}
-
-async function testGeocodeAPI() {
-    const statusEl = document.getElementById('geocode-status');
-    statusEl.textContent = 'Checking...';
-    statusEl.className = 'setting-status checking';
-
-    try {
-        const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=Lahore&count=1');
-        const data = await response.json();
-        if (data.results && data.results.length > 0) {
-            statusEl.textContent = `✅ Online — Verified "Lahore, ${data.results[0].country}"`;
-            statusEl.className = 'setting-status online';
-            toast('Geocoding API is working!', 'success');
-        } else {
-            statusEl.textContent = '⚠️ API returned unexpected format';
-            statusEl.className = 'setting-status offline';
-        }
-    } catch {
-        statusEl.textContent = '❌ Offline — Check your connection';
-        statusEl.className = 'setting-status offline';
-        toast('Geocoding API is offline', 'error');
-    }
-}
-
-// ============================================================
 // SETTINGS - Data Management
 // ============================================================
 async function exportData() {
     try {
-        const [products, customers, orders] = await Promise.all([
+        const [products, customers, orders, reviews] = await Promise.all([
             apiFetch("/products/"),
             apiFetch("/customers/"),
-            apiFetch("/orders/")
+            apiFetch("/orders/"),
+            apiFetch("/reviews/")
         ]);
 
-        const data = { products, customers, orders, exportedAt: new Date().toISOString() };
+        const data = { products, customers, orders, reviews, exportedAt: new Date().toISOString() };
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');

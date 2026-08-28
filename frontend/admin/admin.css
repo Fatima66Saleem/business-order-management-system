@@ -3,9 +3,9 @@
    ============================================================ */
 
 :root {
-    --pink: #d6336c;
-    --pink-dark: #a4256b;
-    --pink-light: #fce8f0;
+    --pink: #e91e8c;
+    --pink-dark: #c0126f;
+    --pink-light: #fce4f2;
     --blue: #3b82f6;
     --blue-light: #dbeafe;
     --green: #10b981;
@@ -15,13 +15,13 @@
     --red: #ef4444;
     --red-light: #fee2e2;
     --sidebar-w: 260px;
-    --bg: #f0f2f5;
+    --bg: #fff5fb;
     --card: #ffffff;
-    --border: #e5e7eb;
-    --text: #111827;
+    --border: #f0e0eb;
+    --text: #1a1a2e;
     --muted: #6b7280;
     --radius: 14px;
-    --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 4px 20px rgba(0, 0, 0, 0.04);
+    --shadow: 0 2px 16px rgba(233, 30, 140, 0.08);
     --transition: 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -38,6 +38,12 @@ body {
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
+    animation: adminPageIn 0.6s ease both;
+}
+
+@keyframes adminPageIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 /* ===== TOAST ===== */
@@ -96,6 +102,7 @@ body {
     justify-content: center;
     animation: fadeIn 0.3s ease;
     padding: 16px;
+    overflow-y: auto;
 }
 
 .modal-overlay.hidden {
@@ -120,8 +127,13 @@ body {
     text-align: center;
     box-shadow: 0 40px 100px rgba(0, 0, 0, 0.15);
     animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-    max-height: 90vh;
+    max-height: calc(100vh - 32px);
     overflow-y: auto;
+    margin: auto;
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    color: var(--text);
 }
 
 .modal-box.wide {
@@ -197,7 +209,7 @@ body {
 /* ===== SIDEBAR ===== */
 .sidebar {
     width: var(--sidebar-w);
-    background: linear-gradient(160deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+    background: linear-gradient(160deg, #e91e8c 0%, #d6336c 55%, #a4256b 100%);
     color: white;
     display: flex;
     flex-direction: column;
@@ -221,7 +233,9 @@ body {
 }
 
 .brand-icon {
-    font-size: 2.2rem;
+    width: 52px;
+    height: 52px;
+    object-fit: contain;
     animation: subtleFloat 3s ease-in-out infinite;
 }
 
@@ -245,7 +259,7 @@ body {
 .brand-role {
     display: block;
     font-size: 0.7rem;
-    color: rgba(255, 255, 255, 0.4);
+    color: rgba(255, 255, 255, 0.76);
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
@@ -276,14 +290,14 @@ body {
 }
 
 .nav-item:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.16);
     color: white;
     transform: translateX(4px);
 }
 
 .nav-item.active {
-    background: var(--pink);
-    color: white;
+    background: white;
+    color: var(--pink-dark);
     font-weight: 700;
     box-shadow: 0 4px 20px rgba(214, 51, 108, 0.3);
     transform: translateX(4px);
@@ -316,7 +330,14 @@ body {
 
 /* ===== MAIN CONTENT ===== */
 .main-content {
-    flex: 1;
+    /* The sidebar is position:fixed (removed from normal flow), so it
+       contributes ZERO width to this flex item even though it visually
+       takes up 260px on the left. Using flex:1 here made main-content
+       grow to 100% of the viewport AND THEN get pushed right by
+       margin-left, overflowing the right edge by exactly the sidebar's
+       width — that's why the topbar badge, "+Add" button, and table's
+       ACTIONS column were getting clipped off-screen. */
+    width: calc(100% - var(--sidebar-w));
     margin-left: var(--sidebar-w);
     display: flex;
     flex-direction: column;
@@ -336,6 +357,7 @@ body {
     top: 0;
     z-index: 50;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    backdrop-filter: blur(12px);
 }
 
 .hamburger {
@@ -429,6 +451,10 @@ body {
     font-size: 1.8rem;
     font-weight: 800;
     letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--text), var(--pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
 }
 
 .page-header p {
@@ -440,7 +466,7 @@ body {
 /* ===== KPI CARDS ===== */
 .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
     margin-bottom: 24px;
 }
@@ -448,10 +474,10 @@ body {
 .kpi-card {
     background: var(--card);
     border-radius: var(--radius);
-    padding: 20px 24px;
+    padding: 18px 20px;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
     box-shadow: var(--shadow);
     border-left: 4px solid transparent;
     transition: all var(--transition);
@@ -475,6 +501,7 @@ body {
 .kpi-card.gold {
     border-left-color: var(--gold);
 }
+.kpi-card.purple { border-left-color: #8b5cf6; grid-column: span 2; }
 
 .kpi-icon {
     font-size: 2.2rem;
@@ -492,6 +519,7 @@ body {
     font-size: 1.8rem;
     font-weight: 800;
     margin-top: 2px;
+    white-space: nowrap;
     background: linear-gradient(135deg, var(--text), var(--muted));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -525,13 +553,27 @@ body {
     -webkit-text-fill-color: transparent;
     background-clip: text;
 }
+.kpi-card.purple .kpi-value { color: #7c3aed; }
+.price-filter { max-width: 120px; }
+.category-counts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; color: var(--muted); font-size: 0.8rem; }
+.category-counts span { padding: 6px 10px; background: var(--bg); border-radius: 8px; }
+.review-admin-summary { display: flex; gap: 48px; align-items: center; }
+.review-admin-summary strong { display: block; color: var(--pink); font-size: 1.8rem; margin-top: 5px; }
+.admin-reviews-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.admin-review-card { padding: 20px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border-left: 4px solid var(--gold); animation: tabFade 0.4s ease both; }
+.admin-review-top { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.admin-review-card p { color: var(--muted); line-height: 1.6; margin: 14px 0; }
+.admin-review-card small { color: var(--muted); font-size: 0.75rem; }
 
 /* ===== DASH GRID ===== */
 .dash-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px;
+    align-items: start;
 }
+
+.dash-grid > .card { margin-bottom: 0; }
 
 /* ===== CARD ===== */
 .card {
@@ -544,7 +586,8 @@ body {
 }
 
 .card:hover {
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 8px 30px rgba(233, 30, 140, 0.1);
+    transform: translateY(-2px);
 }
 
 .card-title {
@@ -562,7 +605,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 0;
+    padding: 12px 0;
     border-bottom: 1px solid var(--border);
     font-size: 0.9rem;
     animation: slideItem 0.3s ease;
@@ -588,10 +631,17 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 0;
+    padding: 14px 0;
     border-bottom: 1px solid var(--border);
     font-size: 0.9rem;
     animation: slideItem 0.3s ease;
+}
+
+.recent-order-item > div:last-child {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
 }
 
 .recent-order-item:last-child {
@@ -656,8 +706,8 @@ textarea {
     font-family: inherit;
     background: #fafafa;
     color: var(--text);
-    transition: all var(--transition);
     width: 100%;
+    transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
 }
 
 input:focus,
@@ -735,6 +785,9 @@ select:focus {
     align-items: center;
 }
 
+.table-toolbar input,
+.table-toolbar select { flex: 0 1 auto; }
+
 .search-input {
     max-width: 300px;
     flex: 1;
@@ -752,6 +805,7 @@ select:focus {
 
 table {
     width: 100%;
+    min-width: 820px;
     border-collapse: collapse;
 }
 
@@ -769,11 +823,23 @@ th {
 }
 
 td {
-    padding: 14px 16px;
+    padding: 12px 14px;
     border-bottom: 1px solid #f3f4f6;
     font-size: 0.88rem;
     vertical-align: middle;
 }
+
+td:last-child { white-space: nowrap; min-width: 150px; }
+.product-thumb, .product-thumb-placeholder { display: inline-flex; width: 46px; height: 46px; align-items: center; justify-content: center; object-fit: cover; border-radius: 10px; background: var(--pink-light); color: var(--pink); font-size: 1.3rem; }
+.product-thumb { border: 1px solid var(--border); }
+.image-preview-list { display: flex; gap: 8px; flex-wrap: wrap; grid-column: 1 / -1; }
+.image-preview-label { width: 100%; color: var(--muted); font-size: 0.72rem; font-weight: 700; }
+.image-preview-item { display: flex; flex-direction: column; gap: 3px; width: 58px; color: var(--muted); font-size: 0.62rem; overflow: hidden; }
+.image-preview-item img { width: 58px; height: 48px; object-fit: cover; border-radius: 7px; border: 1px solid var(--border); }
+.image-preview-item small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.image-help { display: block; color: var(--muted); margin-top: 6px; font-size: 0.75rem; }
+.remove-image-btn { border: none; border-radius: 5px; padding: 3px 5px; background: var(--red-light); color: var(--red); cursor: pointer; font-size: 0.62rem; }
+.remove-image-btn:hover { background: var(--red); color: white; }
 
 tr:last-child td {
     border-bottom: none;
@@ -924,6 +990,7 @@ tr:hover td {
     padding: 8px 14px;
     cursor: pointer;
     font-size: 0.9rem;
+    transition: transform var(--transition), background var(--transition);
     transition: all var(--transition);
 }
 
@@ -1169,6 +1236,15 @@ tr:hover td {
 }
 
 /* ===== RESPONSIVE ===== */
+@media (max-width: 1100px) {
+    .kpi-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .kpi-card.purple { grid-column: span 2; }
+    .kpi-value { font-size: 1.65rem; }
+}
+
 @media (max-width: 992px) {
     .dash-grid {
         grid-template-columns: 1fr;
@@ -1186,6 +1262,7 @@ tr:hover td {
 
     .main-content {
         margin-left: 0;
+        width: 100%;
     }
 
     .hamburger {
@@ -1195,6 +1272,8 @@ tr:hover td {
     .kpi-grid {
         grid-template-columns: 1fr 1fr;
     }
+
+    .kpi-card.purple { grid-column: span 2; }
 
     .upload-grid {
         grid-template-columns: 1fr;
@@ -1225,6 +1304,8 @@ tr:hover td {
     .kpi-grid {
         grid-template-columns: 1fr;
     }
+
+    .kpi-card.purple { grid-column: span 1; }
 
     .modal-box {
         padding: 24px;

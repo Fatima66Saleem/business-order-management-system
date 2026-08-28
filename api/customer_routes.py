@@ -1,6 +1,6 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from models.database import SessionLocal
-from models.db_models import DBCustomer
+from models.db_models import DBCustomer, DBOrder
 from schemas.customer_schema import CustomerCreate, CustomerUpdate, CustomerResponse
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
@@ -13,6 +13,26 @@ def get_all_customers():
     customers = db.query(DBCustomer).all()
     db.close()
     return customers
+
+
+@router.get("/lookup")
+def lookup_customer_id(
+    phone: str | None = Query(default=None, min_length=7),
+    email: str | None = Query(default=None, min_length=5),
+):
+    if not phone and not email:
+        raise HTTPException(status_code=400, detail="Enter your registered phone or email")
+
+    db = SessionLocal()
+    customer = None
+    if email:
+        customer = db.query(DBCustomer).filter(DBCustomer.email == email.strip()).first()
+    if not customer and phone:
+        customer = db.query(DBCustomer).filter(DBCustomer.phone == phone.strip()).first()
+    db.close()
+    if not customer:
+        raise HTTPException(status_code=404, detail="No customer found with these details")
+    return {"customer_id": customer.customer_id, "customer_name": customer.customer_name}
 
 
 # GET /customers/{customer_id} -> get one specific customer
@@ -69,6 +89,16 @@ def delete_customer(customer_id: str):
     if not customer:
         db.close()
         raise HTTPException(status_code=404, detail="Customer not found")
+
+    # Block deletion if this customer has existing orders, so order history
+    # never ends up pointing at a deleted customer.
+    has_orders = db.query(DBOrder).filter(DBOrder.customer_id == customer_id).first()
+    if has_orders:
+        db.close()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot delete customer {customer_id}: they have existing order history."
+        )
 
     db.delete(customer)
     db.commit()
