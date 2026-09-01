@@ -4,7 +4,8 @@ A FastAPI web application for Uzfa Creations, a small business selling customize
 
 ## Customer Shop Demo
 
-![Uzfa Creations customer shop](customer-shop-demo.png)
+![Uzfa Creations customer shop](<img width="1857" height="843" alt="image" src="https://github.com/user-attachments/assets/8a04eab7-6354-48d7-ad6f-5bf8054fe34e" />
+)
 
 [Watch the project demo video on Google Drive](https://drive.google.com/file/d/1RlTuOmw7XfEvBfnfUDg7yMq_VPbNh9gT/view?usp=sharing)
 
