@@ -2,6 +2,10 @@
 
 A FastAPI web application for Uzfa Creations, a small business selling customized bouquets (flower, ribbon, snack, money, jewellery), resin art (keychains), and hardboard school projects. It includes a customer shop, protected admin dashboard, order and delivery management, email verification, customer reviews, product customization, AI assistance, external API integrations, and persistent MySQL storage.
 
+## Customer Shop Demo
+
+![Uzfa Creations customer shop](customer-shop-demo.png)
+
 ## Features
 
 - Import initial product and customer data from JSON/CSV files

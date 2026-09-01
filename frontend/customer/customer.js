@@ -366,14 +366,14 @@ function openProductDetails(productId) {
     if (!product) return;
     const images = product.image_urls?.length ? product.image_urls : (product.image_url ? [product.image_url] : []);
     const icon = categoryIcon(product.category);
-    const productId = encodeURIComponent(String(product.product_id));
+    const encodedProductId = encodeURIComponent(String(product.product_id));
     const productName = escapeHtml(product.name);
     const category = escapeHtml(product.category);
     const description = escapeHtml(product.description || "Handcrafted with care for you.");
     document.getElementById("product-detail-content").innerHTML = `
         <div class="product-detail-heading"><span class="section-kicker">${category}</span><h3>${productName}</h3><p>${description}</p></div>
         <div class="detail-gallery ${images.length === 1 ? "single-image" : ""}">
-            ${images.length ? images.map(url => `<div class="detail-gallery-item"><img src="${API}${url}" alt="${productName}" onclick="openProductImage('${API}${url}')" /><button type="button" class="btn-checkout-confirm" onclick="openCustomization(decodeURIComponent('${productId}'))">Customize & Add to Cart</button></div>`).join("") : `<div class="detail-gallery-item detail-no-image"><span>${icon}</span><button type="button" class="btn-checkout-confirm" onclick="openCustomization(decodeURIComponent('${productId}'))">Customize & Add to Cart</button></div>`}
+            ${images.length ? images.map(url => `<div class="detail-gallery-item"><img src="${API}${url}" alt="${productName}" onclick="openProductImage('${API}${url}')" /><button type="button" class="btn-checkout-confirm" onclick="openCustomization(decodeURIComponent('${encodedProductId}'))">Customize & Add to Cart</button></div>`).join("") : `<div class="detail-gallery-item detail-no-image"><span>${icon}</span><button type="button" class="btn-checkout-confirm" onclick="openCustomization(decodeURIComponent('${encodedProductId}'))">Customize & Add to Cart</button></div>`}
         </div>
         <div class="product-detail-meta"><strong>Rs. ${product.price.toLocaleString()}</strong><span>${product.quantity > 0 ? `${product.quantity} available` : "Out of stock"}</span></div>
     `;
