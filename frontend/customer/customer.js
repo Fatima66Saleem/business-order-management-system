@@ -3,12 +3,17 @@
    ============================================================ */
 
 const API = "http://127.0.0.1:8000";
-
+// Falls back to a placeholder icon when a product's stored image file is missing
+function handleImageError(img, placeholderHtml) {
+    img.outerHTML = placeholderHtml;
+}
 // ── Cart State ─────────────────────────────────────────────
 let cart = JSON.parse(localStorage.getItem("uzfa_cart") || "[]");
 let allProducts = [];
 let exchangeRate = null;
 let savedCustomerId = localStorage.getItem("uzfa_customer_id") || "";
+let savedDeliveryCity = localStorage.getItem("uzfa_delivery_city") || "";
+let savedDeliveryFee = Number(localStorage.getItem("uzfa_delivery_fee")) || 0;
 let customizationProduct = null;
 
 function rememberCustomerId(customerId) {
@@ -16,6 +21,146 @@ function rememberCustomerId(customerId) {
     localStorage.setItem("uzfa_customer_id", customerId);
     fillSavedCustomerId();
 }
+
+function rememberDelivery(city, fee) {
+    savedDeliveryCity = city || "";
+    savedDeliveryFee = Number(fee) || 0;
+    localStorage.setItem("uzfa_delivery_city", savedDeliveryCity);
+    localStorage.setItem("uzfa_delivery_fee", String(savedDeliveryFee));
+}
+
+// ============================================================
+// ACCOUNT / LOGIN STATE
+// ============================================================
+function customerToken() {
+    return localStorage.getItem("uzfa_token") || "";
+}
+
+function isLoggedIn() {
+    return !!customerToken();
+}
+
+function authHeaderCustomer() {
+    return isLoggedIn() ? { Authorization: `Bearer ${customerToken()}` } : {};
+}
+
+function rememberCustomerName(name) {
+    localStorage.setItem("uzfa_customer_name", name || "");
+}
+
+function customerLogout() {
+    localStorage.removeItem("uzfa_token");
+    localStorage.removeItem("uzfa_customer_id");
+    localStorage.removeItem("uzfa_customer_name");
+    localStorage.removeItem("uzfa_delivery_city");
+    localStorage.removeItem("uzfa_delivery_fee");
+    savedCustomerId = "";
+    savedDeliveryCity = "";
+    savedDeliveryFee = 0;
+    fillSavedCustomerId();
+    updateAccountUI();
+    toast("Logged out", "info");
+}
+
+function updateAccountUI() {
+    const slot = document.getElementById("account-slot");
+    if (!slot) return;
+    if (isLoggedIn()) {
+        const name = localStorage.getItem("uzfa_customer_name") || "Account";
+        slot.innerHTML = `
+            <span class="account-greeting">Hi, ${name.replace(/</g, "&lt;")}</span>
+            <a href="#" onclick="openProfileModal(); return false;">My Profile</a>
+            <a href="#" class="account-logout" onclick="customerLogout(); return false;">Log out</a>
+        `;
+    } else {
+        slot.innerHTML = `
+            <a href="#" onclick="openLoginModal(); return false;">Log in</a>
+            <span class="account-sep">·</span>
+            <a href="#" onclick="openRegisterModal(); return false;">Register</a>
+        `;
+    }
+    agentUpdateGateUI();
+}
+
+function togglePasswordVisibility(inputId, button) {
+    const input = document.getElementById(inputId);
+    const showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    button.textContent = showing ? "Show" : "Hide";
+}
+
+function passwordStrength(password) {
+    const checks = [password.length >= 8, /[a-z]/.test(password), /[A-Z]/.test(password), /\d/.test(password), /[^A-Za-z0-9]/.test(password)];
+    return checks.filter(Boolean).length;
+}
+
+function missingPasswordRequirements(password) {
+    const missing = [];
+    if (password.length < 8) missing.push("8+ characters");
+    if (!/[A-Z]/.test(password)) missing.push("an uppercase letter");
+    if (!/[a-z]/.test(password)) missing.push("a lowercase letter");
+    if (!/\d/.test(password)) missing.push("a number");
+    if (!/[^A-Za-z0-9]/.test(password)) missing.push("a symbol");
+    return missing;
+}
+
+document.getElementById("reg-password").addEventListener("input", event => {
+    const score = passwordStrength(event.target.value);
+    const message = document.getElementById("password-strength");
+    if (!event.target.value) message.textContent = "Use 8+ characters with uppercase, lowercase, a number, and a symbol.";
+    else if (score < 3) message.textContent = `Weak password: add ${missingPasswordRequirements(event.target.value).join(", ")}.`;
+    else if (score < 5) message.textContent = `Almost strong: add ${missingPasswordRequirements(event.target.value).join(", ")}.`;
+    else message.textContent = "Strong password.";
+});
+
+async function openProfileModal() {
+    try {
+        const response = await fetch(`${API}/auth/profile`, { headers: authHeaderCustomer() });
+        if (!response.ok) throw new Error((await response.json()).detail || "Could not load profile");
+        const profile = await response.json();
+        document.getElementById("profile-customer-id").textContent = profile.customer_id;
+        document.getElementById("profile-email").value = profile.email || "";
+        document.getElementById("profile-name").value = profile.customer_name || "";
+        document.getElementById("profile-phone").value = profile.phone || "";
+        document.getElementById("profile-city").value = profile.city || "";
+        document.getElementById("profile-delivery-address").value = profile.delivery_address || "";
+        document.getElementById("profile-message").textContent = "";
+        openModal("profile-modal");
+    } catch (error) {
+        toast(error.message, "error");
+    }
+}
+
+document.getElementById("profile-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const message = document.getElementById("profile-message");
+    const button = event.target.querySelector("button[type='submit']");
+    button.disabled = true;
+    message.textContent = "Saving...";
+    try {
+        const response = await fetch(`${API}/auth/profile`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", ...authHeaderCustomer() },
+            body: JSON.stringify({
+                customer_name: document.getElementById("profile-name").value.trim(),
+                phone: document.getElementById("profile-phone").value.trim() || null,
+                address: document.getElementById("profile-city").value.trim(),
+                delivery_address: document.getElementById("profile-delivery-address").value.trim()
+            })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Could not save profile");
+        rememberCustomerName(data.customer_name);
+        rememberDelivery(data.city, data.delivery_fee);
+        updateAccountUI();
+        message.textContent = "Profile saved. Your details will be used for future orders.";
+        toast("Profile saved", "success");
+    } catch (error) {
+        message.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
 
 // ============================================================
 // SCROLL PROGRESS
@@ -38,6 +183,20 @@ window.addEventListener('scroll', () => {
         cartBtn.classList.remove('visible');
     }
 });
+
+// ============================================================
+// SCROLL-TRIGGERED REVEAL ANIMATIONS
+// ============================================================
+const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.classList.add('in-view');
+            revealObserver.unobserve(entry.target);
+        }
+    });
+}, { threshold: 0.15 });
+
+document.querySelectorAll('.reveal, .reveal-stagger').forEach(el => revealObserver.observe(el));
 
 // ============================================================
 // TOAST
@@ -64,7 +223,9 @@ function openModal(id) {
 
 function closeModal(id) {
     document.getElementById(id).classList.add("hidden");
-    document.body.style.overflow = '';
+    if (!document.querySelector(".modal-overlay:not(.hidden)")) {
+        document.body.style.overflow = '';
+    }
 }
 
 // ============================================================
@@ -103,12 +264,13 @@ function calcTotals() {
     let discount = 0;
     if (subtotal > 5000) discount = subtotal * 0.10;
     else if (subtotal >= 2000) discount = subtotal * 0.05;
-    return { subtotal, discount, total: subtotal - discount };
+    const deliveryFee = cart.length && isLoggedIn() ? savedDeliveryFee : 0;
+    return { subtotal, discount, deliveryFee, total: subtotal - discount + deliveryFee };
 }
 
 function renderCart() {
     const container = document.getElementById("cart-items-list");
-    const { subtotal, discount, total } = calcTotals();
+    const { subtotal, discount, deliveryFee, total } = calcTotals();
 
     if (cart.length === 0) {
         container.innerHTML =
@@ -116,7 +278,7 @@ function renderCart() {
     } else {
         container.innerHTML = cart.map((item, idx) => `
             <div class="cart-item">
-                <div class="cart-item-icon">${categoryIcon(item.category)}</div>
+                ${item.image_url ? `<img class="cart-item-image" src="${API}${item.image_url}" alt="${item.name}" onerror="handleImageError(this, '&lt;span class=&quot;cart-item-icon&quot;&gt;${categoryIcon(item.category)}&lt;/span&gt;')">` : `<span class="cart-item-icon">${categoryIcon(item.category)}</span>`}
                 <div class="cart-item-info">
                     <div class="cart-item-name">${item.name}</div>
                     <div class="cart-item-price">Rs. ${(item.price * item.qty).toLocaleString()}</div>
@@ -147,6 +309,12 @@ function renderCart() {
             "− Rs. " + discount.toLocaleString("en-PK", { maximumFractionDigits: 0 });
     } else {
         discRow.style.display = "none";
+    }
+
+    const deliveryRow = document.getElementById("delivery-row");
+    if (deliveryRow) {
+        deliveryRow.style.display = deliveryFee ? "flex" : "none";
+        document.getElementById("cart-delivery").textContent = `Rs. ${deliveryFee.toLocaleString()}`;
     }
 }
 
@@ -189,6 +357,7 @@ function openCustomization(productId) {
     ["custom-color", "custom-name", "custom-message", "custom-notes"].forEach(id => {
         document.getElementById(id).value = "";
     });
+    closeModal("product-detail-modal");
     openModal("customization-modal");
 }
 
@@ -197,14 +366,23 @@ function openProductDetails(productId) {
     if (!product) return;
     const images = product.image_urls?.length ? product.image_urls : (product.image_url ? [product.image_url] : []);
     const icon = categoryIcon(product.category);
+    const productId = encodeURIComponent(String(product.product_id));
+    const productName = escapeHtml(product.name);
+    const category = escapeHtml(product.category);
+    const description = escapeHtml(product.description || "Handcrafted with care for you.");
     document.getElementById("product-detail-content").innerHTML = `
-        <div class="product-detail-heading"><span class="section-kicker">${product.category}</span><h3>${product.name}</h3><p>${product.description || "Handcrafted with care for you."}</p></div>
-        <div class="detail-gallery">
-            ${images.length ? images.map(url => `<div class="detail-gallery-item"><img src="${API}${url}" alt="${product.name}" /><button type="button" class="btn-checkout-confirm" onclick="openCustomization('${product.product_id}')">Customize & Add to Cart</button></div>`).join("") : `<div class="detail-gallery-item detail-no-image"><span>${icon}</span><button type="button" class="btn-checkout-confirm" onclick="openCustomization('${product.product_id}')">Customize & Add to Cart</button></div>`}
+        <div class="product-detail-heading"><span class="section-kicker">${category}</span><h3>${productName}</h3><p>${description}</p></div>
+        <div class="detail-gallery ${images.length === 1 ? "single-image" : ""}">
+            ${images.length ? images.map(url => `<div class="detail-gallery-item"><img src="${API}${url}" alt="${productName}" onclick="openProductImage('${API}${url}')" /><button type="button" class="btn-checkout-confirm" onclick="openCustomization(decodeURIComponent('${productId}'))">Customize & Add to Cart</button></div>`).join("") : `<div class="detail-gallery-item detail-no-image"><span>${icon}</span><button type="button" class="btn-checkout-confirm" onclick="openCustomization(decodeURIComponent('${productId}'))">Customize & Add to Cart</button></div>`}
         </div>
         <div class="product-detail-meta"><strong>Rs. ${product.price.toLocaleString()}</strong><span>${product.quantity > 0 ? `${product.quantity} available` : "Out of stock"}</span></div>
     `;
     openModal("product-detail-modal");
+}
+
+function openProductImage(imageUrl) {
+    document.getElementById("product-image-viewer").src = imageUrl;
+    openModal("product-image-modal");
 }
 
 function addCustomizedToCart(skipCustomization) {
@@ -240,6 +418,7 @@ function addToCart(product, customization = "") {
             name: product.name,
             price: product.price,
             category: product.category,
+            image_url: product.image_urls?.[0] || product.image_url || "",
             qty: 1,
             customization
         });
@@ -281,6 +460,12 @@ function openCheckout() {
         return;
     }
 
+    if (!isLoggedIn()) {
+        toast("Please log in to place your order", "error");
+        openLoginModal();
+        return;
+    }
+
     // Generate auto order ID
     document.getElementById("checkout-order-id").value =
         "O" + Date.now().toString().slice(-4);
@@ -289,7 +474,7 @@ function openCheckout() {
     document.getElementById("checkout-customer-id").value = savedCustomerId;
 
     // Preview items
-    const { subtotal, discount, total } = calcTotals();
+    const { subtotal, discount, deliveryFee, total } = calcTotals();
 
     document.getElementById("checkout-preview").innerHTML =
         cart.map(i => `
@@ -304,9 +489,13 @@ function openCheckout() {
         <div class="checkout-total-row"><span>Subtotal</span><span>Rs. ${subtotal.toLocaleString("en-PK",{maximumFractionDigits:0})}</span></div>
         ${getUSDPrice(subtotal) ? `<div class="checkout-usd-row">≈ $${getUSDPrice(subtotal)} USD</div>` : ""}
         ${discount > 0 ? `<div class="checkout-total-row"><span>🎉 Discount</span><span style="color:var(--gold)">− Rs. ${discount.toLocaleString("en-PK",{maximumFractionDigits:0})}</span></div>` : ""}
+        <div class="checkout-total-row"><span>🚚 Delivery${savedDeliveryCity ? ` (${savedDeliveryCity})` : ""}</span><span>Rs. ${deliveryFee.toLocaleString("en-PK",{maximumFractionDigits:0})}</span></div>
         <div class="checkout-total-row grand"><span>Total</span><span>Rs. ${total.toLocaleString("en-PK",{maximumFractionDigits:0})}</span></div>
         ${getUSDPrice(total) ? `<div class="checkout-usd-row grand-usd">≈ $${getUSDPrice(total)} USD</div>` : ""}
     `;
+
+    const hasCustomization = cart.some(item => item.customization);
+    document.getElementById("custom-order-notice").classList.toggle("hidden", !hasCustomization);
 
     closeCheckout_sidebar();
     openModal("checkout-modal");
@@ -346,24 +535,65 @@ function closeRegisterModal() {
     closeModal("register-modal");
 }
 
+function openEmailVerification(email, purpose) {
+    document.getElementById("verification-email").value = email;
+    document.getElementById("verification-purpose").value = purpose;
+    document.getElementById("verification-code").value = "";
+    document.getElementById("verification-error").textContent = "";
+    document.getElementById("verification-title").textContent = purpose === "signup" ? "Verify your email" : "Confirm your sign in";
+    document.getElementById("verification-copy").textContent = `We sent a six-digit code to ${email}.`;
+    openModal("email-verification-modal");
+    document.getElementById("verification-code").focus();
+}
+
+function closeVerificationModal() {
+    closeModal("email-verification-modal");
+}
+
+function finishCustomerLogin(data) {
+    rememberAuthToken(data.access_token);
+    rememberCustomerId(data.customer_id);
+    rememberCustomerName(data.customer_name);
+    rememberDelivery(data.city, data.delivery_fee);
+    updateAccountUI();
+    closeVerificationModal();
+    toast(`Welcome, ${data.customer_name}! Your email is verified.`, "success");
+
+    if (cart.length > 0) {
+        openCheckout();
+        document.getElementById("checkout-customer-id").value = data.customer_id;
+    }
+}
+
 document.getElementById("register-form").addEventListener("submit", async e => {
     e.preventDefault();
 
     const name = document.getElementById("reg-name").value.trim();
-    if (!name) {
-        toast("Please enter your name", "error");
+    const email = document.getElementById("reg-email").value.trim();
+    const password = document.getElementById("reg-password").value;
+    if (!name || !email || !password) {
+        toast("Please fill in name, email and password", "error");
+        return;
+    }
+    if (passwordStrength(password) < 5) {
+        toast(`Password needs ${missingPasswordRequirements(password).join(", ")}`, "error");
         return;
     }
 
-    const email = document.getElementById("reg-email").value.trim();
     const phone = document.getElementById("reg-phone").value.trim();
     const address = document.getElementById("reg-address").value.trim();
+    const deliveryAddress = document.getElementById("reg-delivery-address").value.trim();
     let verifiedAddress = address;
+
+    if (deliveryAddress.length < 8) {
+        toast("Please enter your complete delivery address", "error");
+        return;
+    }
 
     if (address) {
         const cityInfo = await verifyCustomerCity(address);
         if (cityInfo) {
-            verifiedAddress = `${cityInfo.name}, ${cityInfo.country}`;
+            verifiedAddress = cityInfo.name;
             toast(`Location verified: ${verifiedAddress}`, "success");
         } else {
             toast("Location could not be verified; saving your address as entered.", "info");
@@ -375,74 +605,134 @@ document.getElementById("register-form").addEventListener("submit", async e => {
     submitBtn.textContent = "Creating...";
 
     let newId = null;
+    let verificationEmail = "";
     let lastError = null;
 
-    // Try a couple of times in the rare case of an ID collision
-    for (let attempt = 0; attempt < 3 && !newId; attempt++) {
-        const candidateId = generateCustomerId() + (attempt > 0 ? attempt : "");
-        try {
-            const res = await fetch(`${API}/customers/`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    customer_id: candidateId,
-                    customer_name: name,
-                    email: email || null,
-                    phone: phone || null,
-                    address: verifiedAddress || null
-                })
-            });
-
-            if (res.ok) {
-                newId = candidateId;
-            } else {
-                const err = await res.json();
-                lastError = err.detail || "Registration failed";
-                // Only retry on an ID collision; any other error, stop immediately
-                if (!(res.status === 400 && /already exists/i.test(lastError))) {
-                    break;
-                }
-            }
-        } catch (err) {
-            lastError = err.message;
-            break;
+    try {
+        const res = await fetch(`${API}/auth/signup`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                customer_name: name,
+                email,
+                password,
+                phone: phone || null,
+                address: verifiedAddress || null,
+                delivery_address: deliveryAddress
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            lastError = data.detail || "Registration failed";
+        } else {
+            verificationEmail = data.email;
         }
+    } catch (err) {
+        lastError = err.message;
     }
 
     submitBtn.disabled = false;
     submitBtn.textContent = "Create Account";
+
+    if (verificationEmail) {
+        closeRegisterModal();
+        openEmailVerification(verificationEmail, "signup");
+        return;
+    }
 
     if (!newId) {
         toast("Could not create account: " + (lastError || "Unknown error"), "error");
         return;
     }
 
-    closeRegisterModal();
-    rememberCustomerId(newId);
-    toast("🎉 Account created! Your ID has been saved automatically.", "success");
+});
 
-    const reviewId = document.getElementById("review-customer-id");
-    if (reviewId) reviewId.value = newId;
+// ============================================================
+// LOGIN (returning customers)
+// ============================================================
+function rememberAuthToken(token) {
+    localStorage.setItem("uzfa_token", token);
+}
 
-    // Auto-fill the checkout form and reopen it so they can continue their order
-    if (cart.length > 0) {
-        openCheckout();
-        document.getElementById("checkout-customer-id").value = newId;
-    } else {
-        // Show them their ID clearly even if the cart is empty
-        alert(`Account ready! Your Customer ID is ${newId} and will be remembered automatically.`);
+function openLoginModal() {
+    document.getElementById("customer-login-form").reset();
+    document.getElementById("login-cust-error").textContent = "";
+    closeCheckout();
+    openModal("login-modal");
+}
+
+document.getElementById("customer-login-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const errorEl = document.getElementById("login-cust-error");
+    errorEl.textContent = "";
+
+    const email = document.getElementById("login-cust-email").value.trim();
+    const password = document.getElementById("login-cust-password").value;
+
+    try {
+        const res = await fetch(`${API}/auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username: email, password })
+        });
+        const responseText = await res.text();
+        let data;
+        try {
+            data = JSON.parse(responseText);
+        } catch {
+            throw new Error("The server could not complete sign in. Please try again shortly.");
+        }
+        if (!res.ok) throw new Error(data.detail || "Login failed");
+        if (data.role !== "customer") throw new Error("This is not a customer account");
+        if (!data.requires_verification) throw new Error("Verification code was not requested");
+        closeModal("login-modal");
+        openEmailVerification(data.email, "login");
+    } catch (err) {
+        errorEl.textContent = err.message;
+    }
+});
+
+document.getElementById("email-verification-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const email = document.getElementById("verification-email").value;
+    const purpose = document.getElementById("verification-purpose").value;
+    const code = document.getElementById("verification-code").value.trim();
+    const errorEl = document.getElementById("verification-error");
+    const button = event.target.querySelector("button[type='submit']");
+    errorEl.textContent = "";
+    if (!/^\d{6}$/.test(code)) {
+        errorEl.textContent = "Enter the six-digit code from your email.";
+        return;
+    }
+    button.disabled = true;
+    button.textContent = "Verifying...";
+    try {
+        const response = await fetch(`${API}/auth/${purpose}/verify`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, code })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Verification failed");
+        finishCustomerLogin(data);
+    } catch (error) {
+        errorEl.textContent = error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "Verify & Continue";
     }
 });
 
 async function verifyCustomerCity(cityName) {
     try {
         const response = await fetch(
-            `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1`
+            `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=5&countryCode=PK`
         );
         if (!response.ok) return null;
         const data = await response.json();
-        if (!data.results || data.results.length === 0) return null;
-        return { name: data.results[0].name, country: data.results[0].country };
+        const pakistanCity = data.results?.find(result => result.country_code === "PK");
+        if (!pakistanCity) return null;
+        return { name: pakistanCity.name, country: pakistanCity.country };
     } catch {
         return null;
     }
@@ -451,6 +741,12 @@ async function verifyCustomerCity(cityName) {
 // Submit checkout
 document.getElementById("checkout-form").addEventListener("submit", async e => {
     e.preventDefault();
+
+    if (!isLoggedIn()) {
+        toast("Please log in to place your order", "error");
+        openLoginModal();
+        return;
+    }
 
     const customerId = document.getElementById("checkout-customer-id").value.trim();
     const orderId = document.getElementById("checkout-order-id").value.trim() ||
@@ -467,14 +763,21 @@ document.getElementById("checkout-form").addEventListener("submit", async e => {
         customization: i.customization || null
     }));
 
-    const body = { order_id: orderId, customer_id: customerId, items };
+    const body = { order_id: orderId, customer_id: customerId, items, source: "web" };
 
     try {
         const result = await fetch(`${API}/orders/`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...authHeaderCustomer() },
             body: JSON.stringify(body)
         });
+
+        if (result.status === 401) {
+            customerLogout();
+            toast("Your session expired — please log in again", "error");
+            openLoginModal();
+            return;
+        }
 
         if (!result.ok) {
             const err = await result.json();
@@ -519,8 +822,11 @@ async function trackOrder() {
     resultEl.innerHTML = `<div style="text-align:center"><div class="spinner"></div></div>`;
 
     try {
-        const res = await fetch(`${API}/orders/${orderId}`);
-        if (!res.ok) throw new Error("Not found");
+        const res = await fetch(`${API}/orders/${orderId}`, { headers: authHeaderCustomer() });
+        if (!res.ok) {
+            const error = await res.json();
+            throw new Error(error.detail || "Order not found");
+        }
 
         const order = await res.json();
         const date = order.created_at ?
@@ -534,16 +840,75 @@ async function trackOrder() {
                 <span class="track-status-badge ${order.status}">${order.status}</span>
             </div>
             <div class="track-detail">👤 Customer: ${order.customer_name || order.customer_id}</div>
+            ${order.customer_email ? `<div class="track-detail">✉️ Email: ${order.customer_email}</div>` : ""}
+            ${order.customer_phone ? `<div class="track-detail">📞 Phone: ${order.customer_phone}</div>` : ""}
+            ${order.delivery_city ? `<div class="track-detail">📍 Delivery city: ${order.delivery_city}</div>` : ""}
+            ${order.delivery_address ? `<div class="track-detail">🏠 Delivery address: ${order.delivery_address}</div>` : ""}
+            ${order.admin_note ? `<div class="track-review-note"><strong>Shop update</strong><span>${order.admin_note}</span></div>` : ""}
+            ${order.customer_reply ? `<div class="track-customer-reply"><strong>Your reply</strong><span>${order.customer_reply}</span></div>` : ""}
+            ${order.status === "Needs Customer Reply" ? `<div class="alternative-response"><strong>Approve the suggested alternative?</strong><textarea id="alternative-reply-${order.order_id}" rows="2" maxlength="1000" placeholder="Optional: e.g. Yes, please make it with red ribbon."></textarea><button type="button" class="btn-checkout-confirm" onclick="approveAlternative('${order.order_id}')">Approve alternative</button></div>` : ""}
             ${date ? `<div class="track-detail">📅 Placed: ${date}</div>` : ""}
+            <div class="track-detail">🧾 Subtotal: Rs. ${order.subtotal.toLocaleString()}</div>
+            <div class="track-detail">🚚 Delivery: Rs. ${(order.delivery_fee || 0).toLocaleString()}</div>
+            ${order.discount ? `<div class="track-detail">🏷️ Discount: Rs. ${order.discount.toLocaleString()}</div>` : ""}
             <div class="track-detail">💰 Total: <strong>Rs. ${order.total.toLocaleString()}</strong></div>
-            ${order.items ? `<div class="track-detail" style="margin-top:8px;font-size:.8rem">🛍️ ${order.items.length} items</div>` : ""}
+            ${order.items ? `<div class="track-detail track-items">🛍️ ${order.items.map(item => `${item.product_name || item.product_id} × ${item.quantity}`).join(", ")}</div>` : ""}
         `;
 
-    } catch {
+    } catch (error) {
         resultEl.classList.add("nope");
         resultEl.innerHTML =
-            `<div style="color:#ef4444;font-weight:700">❌ Order "${orderId}" not found.</div>
-             <div style="font-size:.8rem;color:var(--muted);margin-top:4px">Please check the order ID and try again.</div>`;
+            `<div style="color:#ef4444;font-weight:700">❌ ${error.message}</div>
+             <div style="font-size:.8rem;color:var(--muted);margin-top:4px">Please log in and use an order from your account.</div>`;
+    }
+}
+
+async function openMyOrders() {
+    if (!isLoggedIn()) {
+        toast("Please log in to view your orders", "error");
+        openLoginModal();
+        return;
+    }
+    const list = document.getElementById("my-orders-list");
+    list.innerHTML = `<div class="my-orders-loading">Loading your orders...</div>`;
+    document.getElementById("track-result").classList.add("hidden");
+    openModal("track-modal");
+    try {
+        const response = await fetch(`${API}/orders/mine`, { headers: authHeaderCustomer() });
+        const orders = await response.json();
+        if (!response.ok) throw new Error(orders.detail || "Could not load your orders");
+        if (!orders.length) {
+            list.innerHTML = `<div class="my-orders-empty">You have not placed an order yet.</div>`;
+            return;
+        }
+        list.innerHTML = [...orders].reverse().map(order => {
+            const date = order.created_at ? new Date(order.created_at).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" }) : "";
+            return `<button type="button" class="my-order-card" onclick="viewMyOrder('${order.order_id}')"><span><strong>Order ${order.order_id}</strong><small>${date} · ${order.items.length} item${order.items.length === 1 ? "" : "s"}</small></span><span><b>Rs. ${order.total.toLocaleString()}</b><em class="my-order-status ${order.status}">${order.status}</em></span></button>`;
+        }).join("");
+    } catch (error) {
+        list.innerHTML = `<div class="my-orders-empty">${error.message}</div>`;
+    }
+}
+
+function viewMyOrder(orderId) {
+    document.getElementById("track-order-id").value = orderId;
+    trackOrder();
+}
+
+async function approveAlternative(orderId) {
+    const reply = document.getElementById(`alternative-reply-${orderId}`).value.trim();
+    try {
+        const response = await fetch(`${API}/orders/${orderId}/customer-reply`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...authHeaderCustomer() },
+            body: JSON.stringify({ reply })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Could not save your response");
+        toast("Alternative approved. Your order is now being prepared.", "success");
+        trackOrder();
+    } catch (error) {
+        toast(error.message, "error");
     }
 }
 
@@ -618,14 +983,6 @@ function filterByCategory(btn, cat) {
     document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
 
-    // Update slider position
-    const wrapper = document.querySelector('.category-filters-wrapper');
-    const slider = document.getElementById('filter-slider');
-    const rect = btn.getBoundingClientRect();
-    const wrapperRect = wrapper.getBoundingClientRect();
-    slider.style.width = rect.width + 'px';
-    slider.style.left = (rect.left - wrapperRect.left) + 'px';
-
     activeCategory = cat;
     renderProducts(applyFilters());
 }
@@ -680,18 +1037,21 @@ function renderProducts(list) {
         // full product up from allProducts — embedding JSON.stringify(p) directly
         // inside a double-quoted onclick="..." attribute breaks the HTML the
         // moment it hits the first `"` inside the JSON (every product, every time).
-        const pid = p.product_id;
+        const pid = encodeURIComponent(String(p.product_id));
+        const name = escapeHtml(p.name);
+        const category = escapeHtml(p.category);
+        const description = escapeHtml(p.description || "Handcrafted with love 🌸");
 
         return `
-        <div class="product-card" style="animation-delay:${index * 0.05}s" onclick="openProductDetails('${pid}')">
+        <div class="product-card" style="animation-delay:${index * 0.05}s" onclick="openProductDetails(decodeURIComponent('${pid}'))">
             <div class="product-card-img">
-                ${(p.image_urls?.[0] || p.image_url) ? `<img class="product-image" src="${API}${p.image_urls?.[0] || p.image_url}" alt="${p.name}" />` : `<span>${icon}</span>`}
+            ${(p.image_urls?.[0] || p.image_url) ? `<img class="product-image" src="${API}${p.image_urls?.[0] || p.image_url}" alt="${name}" onerror="handleImageError(this, '&lt;span&gt;${icon}&lt;/span&gt;')" />` : `<span>${icon}</span>`}
                 ${!inStock ? '<div style="position:absolute;top:12px;right:12px;background:#ef4444;color:white;padding:4px 12px;border-radius:10px;font-size:.7rem;font-weight:700">OUT OF STOCK</div>' : ''}
             </div>
             <div class="product-card-body">
-                <div class="product-card-cat">${p.category}</div>
-                <div class="product-card-name">${p.name}</div>
-                <div class="product-card-desc">${p.description || "Handcrafted with love 🌸"}</div>
+                <div class="product-card-cat">${category}</div>
+                <div class="product-card-name">${name}</div>
+                <div class="product-card-desc">${description}</div>
                 <div class="product-card-footer">
                     <div>
                         <div class="product-price">Rs. ${p.price.toLocaleString()}</div>
@@ -699,26 +1059,13 @@ function renderProducts(list) {
                         <div class="product-stock-note">${inStock ? `${p.quantity} in stock` : "Out of stock"}</div>
                     </div>
                     ${inStock
-                        ? `<button class="add-to-cart-btn" onclick="event.stopPropagation();openCustomization('${pid}')">Customize + Cart</button>`
+                        ? `<button class="add-to-cart-btn" onclick="event.stopPropagation();openCustomization(decodeURIComponent('${pid}'))">Customize + Cart</button>`
                         : `<span class="out-of-stock-label">Unavailable</span>`
                     }
                 </div>
             </div>
         </div>`;
     }).join("");
-
-    // Update slider on first render
-    setTimeout(() => {
-        const activeBtn = document.querySelector('.cat-btn.active');
-        if (activeBtn) {
-            const wrapper = document.querySelector('.category-filters-wrapper');
-            const slider = document.getElementById('filter-slider');
-            const rect = activeBtn.getBoundingClientRect();
-            const wrapperRect = wrapper.getBoundingClientRect();
-            slider.style.width = rect.width + 'px';
-            slider.style.left = (rect.left - wrapperRect.left) + 'px';
-        }
-    }, 100);
 }
 
 // ============================================================
@@ -726,12 +1073,11 @@ function renderProducts(list) {
 // ============================================================
 async function loadAboutStats() {
     try {
-        const [customers, orders] = await Promise.all([
-            fetch(`${API}/customers/`).then(r => r.json()),
-            fetch(`${API}/orders/`).then(r => r.json())
-        ]);
-        document.getElementById("ab-customers").textContent = customers.length + "+";
-        document.getElementById("ab-orders").textContent = orders.length + "+";
+        const response = await fetch(`${API}/storefront/stats`);
+        if (!response.ok) throw new Error("Could not load storefront stats");
+        const stats = await response.json();
+        document.getElementById("ab-customers").textContent = stats.customer_count + "+";
+        document.getElementById("ab-orders").textContent = stats.order_count + "+";
     } catch {
         // Silently fail
     }
@@ -770,19 +1116,42 @@ function escapeHtml(value) {
 document.getElementById("review-form")?.addEventListener("submit", async event => {
     event.preventDefault();
     const message = document.getElementById("review-message");
+
+    if (!isLoggedIn()) {
+        message.textContent = "Please log in first to leave a review.";
+        openLoginModal();
+        return;
+    }
+
+    const rating = Number(document.getElementById("review-rating").value);
+    const comment = document.getElementById("review-comment").value.trim();
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        message.textContent = "Please choose a rating from 1 to 5 stars.";
+        return;
+    }
+    if (comment.length < 5) {
+        message.textContent = "Please write at least 5 characters in your review.";
+        return;
+    }
+
     const button = event.target.querySelector("button[type='submit']");
     button.disabled = true;
     message.textContent = "Publishing...";
     try {
         const response = await fetch(`${API}/reviews/`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...authHeaderCustomer() },
             body: JSON.stringify({
                 customer_id: document.getElementById("review-customer-id").value.trim(),
-                rating: Number(document.getElementById("review-rating").value),
-                comment: document.getElementById("review-comment").value.trim()
+                rating,
+                comment
             })
         });
+        if (response.status === 401) {
+            customerLogout();
+            message.textContent = "Your session expired — please log in again.";
+            return;
+        }
         const result = await response.json();
         if (!response.ok) throw new Error(result.detail || "Could not publish review");
         event.target.reset();
@@ -906,9 +1275,166 @@ loadProducts();
 loadAboutStats();
 loadReviews();
 fillSavedCustomerId();
+updateAccountUI();
+
+// If arriving from a "Log in" / "Register" link on another page (e.g. reviews.html),
+// auto-open the matching modal.
+const _entryParams = new URLSearchParams(window.location.search);
+if (_entryParams.get("login") === "1") {
+    openLoginModal();
+} else if (_entryParams.get("register") === "1") {
+    openRegisterModal();
+}
 updateCartCount();
 
 // Show floating cart if there are items
 if (cart.length > 0) {
     document.getElementById('floating-cart').classList.add('visible');
 }
+
+// ============================================================
+// AI ASSISTANT WIDGET
+// ============================================================
+let agentHistory = [];       // {role: "user"|"model", text: string}
+let agentBusy = false;
+let agentPendingConfirm = false;
+
+function agentUpdateGateUI() {
+    const note = document.getElementById("agent-login-note");
+    const form = document.getElementById("agent-form");
+    if (!note || !form) return;
+    if (isLoggedIn()) {
+        note.classList.add("hidden");
+        form.classList.remove("hidden");
+    } else {
+        note.classList.remove("hidden");
+        form.classList.add("hidden");
+        document.getElementById("agent-confirm-row")?.classList.add("hidden");
+    }
+}
+
+function toggleAgentPanel() {
+    const panel = document.getElementById("agent-panel");
+    panel.classList.toggle("hidden");
+    const isOpen = !panel.classList.contains("hidden");
+    document.body.classList.toggle("agent-panel-open", isOpen);
+    if (isOpen) {
+        agentUpdateGateUI();
+        if (isLoggedIn()) document.getElementById("agent-input").focus();
+    }
+}
+
+function resetAgentChat() {
+    agentHistory = [];
+    agentPendingConfirm = false;
+    document.getElementById("agent-confirm-row").classList.add("hidden");
+    document.getElementById("agent-messages").innerHTML = `
+        <div class="agent-msg agent-msg-model">
+            Hi! Ask me about our products, place an order, check your past orders, or leave a review. 🌸
+        </div>`;
+}
+
+function agentAppendMessage(role, text) {
+    const wrap = document.getElementById("agent-messages");
+    const div = document.createElement("div");
+    div.className = `agent-msg agent-msg-${role}`;
+    div.textContent = text;
+    wrap.appendChild(div);
+    wrap.scrollTop = wrap.scrollHeight;
+}
+
+function agentAppendTyping() {
+    const wrap = document.getElementById("agent-messages");
+    const div = document.createElement("div");
+    div.className = "agent-msg agent-msg-model agent-typing";
+    div.id = "agent-typing-indicator";
+    div.textContent = "…";
+    wrap.appendChild(div);
+    wrap.scrollTop = wrap.scrollHeight;
+}
+
+function agentRemoveTyping() {
+    document.getElementById("agent-typing-indicator")?.remove();
+}
+
+async function agentSend(text) {
+    if (agentBusy || !text.trim()) return;
+    if (!isLoggedIn()) {
+        agentUpdateGateUI();
+        return;
+    }
+    agentBusy = true;
+    document.getElementById("agent-send-btn").disabled = true;
+    document.getElementById("agent-confirm-row").classList.add("hidden");
+    agentPendingConfirm = false;
+
+    agentAppendMessage("user", text);
+    agentAppendTyping();
+
+    try {
+        const res = await fetch(`${API}/agent/chat`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...authHeaderCustomer() },
+            body: JSON.stringify({ message: text, history: agentHistory })
+        });
+
+        agentRemoveTyping();
+
+        if (res.status === 401) {
+            agentAppendMessage("model", "Your session expired — please log in again.");
+            customerLogout();
+            return;
+        }
+
+        const data = await res.json();
+        if (!res.ok) {
+            agentAppendMessage("model", `⚠️ ${data.detail || "Something went wrong."}`);
+            return;
+        }
+
+        agentHistory.push({ role: "user", text });
+        agentHistory.push({ role: "model", text: data.reply });
+        agentAppendMessage("model", data.reply);
+
+        if (data.requires_confirmation) {
+            agentPendingConfirm = true;
+            document.getElementById("agent-confirm-row").classList.remove("hidden");
+        }
+    } catch (err) {
+        agentRemoveTyping();
+        agentAppendMessage("model", "⚠️ Couldn't reach the assistant. Please try again shortly.");
+    } finally {
+        agentBusy = false;
+        document.getElementById("agent-send-btn").disabled = false;
+    }
+}
+
+function submitAgentMessage(e) {
+    e.preventDefault();
+    if (!isLoggedIn()) {
+        agentUpdateGateUI();
+        openLoginModal();
+        return false;
+    }
+    const input = document.getElementById("agent-input");
+    const text = input.value.trim();
+    if (!text) return false;
+    input.value = "";
+    agentSend(text);
+    return false;
+}
+
+function agentConfirm(yes) {
+    document.getElementById("agent-confirm-row").classList.add("hidden");
+    agentPendingConfirm = false;
+    if (yes) {
+        agentSend("Yes, please proceed.");
+    } else {
+        agentHistory.push({ role: "user", text: "No, cancel that." });
+        agentHistory.push({ role: "model", text: "Okay, cancelled — nothing was changed." });
+        agentAppendMessage("user", "No, cancel that.");
+        agentAppendMessage("model", "Okay, cancelled — nothing was changed.");
+    }
+}
+
+agentUpdateGateUI();

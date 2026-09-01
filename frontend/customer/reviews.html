@@ -10,23 +10,22 @@
 <body>
     <nav class="navbar">
         <a class="nav-brand" href="index.html"><img class="nav-logo" src="assets/uzfa_logo.png" alt="Uzfa Creations" /><span class="nav-name">Uzfa Creations</span></a>
-        <div class="nav-links"><a href="index.html#shop">Shop</a><a href="index.html#offers">Offers</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="reviews.html" aria-current="page">Reviews</a><a class="track-btn" href="index.html#shop">Start Shopping</a></div>
+        <div class="nav-links"><a href="index.html#shop">Shop</a><a href="index.html#offers">Offers</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="reviews.html" aria-current="page">Reviews</a><span id="account-slot" class="account-slot"></span><a class="track-btn" href="index.html#shop">Start Shopping</a></div>
         <a class="nav-hamburger" href="index.html">☰</a>
     </nav>
 
     <main class="reviews-page">
-        <section class="about-hero reviews-hero">
-            <span class="section-kicker">Customer reviews</span>
-            <h1>Real words from happy customers.</h1>
-            <p>Read genuine experiences and share how Uzfa Creations made your moment special.</p>
+        <section class="page-hero reviews-hero">
+            <div class="page-hero-copy"><span class="section-kicker">Customer reviews</span><h1>Made for gifting. Remembered for the feeling.</h1><p>Read genuine experiences from people who chose a handmade detail for their special moment.</p><a class="text-link" href="#review-form">Share your experience <span>↓</span></a></div>
+            <div class="review-hero-quote"><span class="quote-mark">“</span><p>Every order is a chance to make someone feel seen.</p><div><strong>Uzfa Creations</strong><span>Handmade with care</span></div></div>
         </section>
         <section class="reviews-page-content">
-            <div class="rating-summary"><strong id="reviews-average">—</strong><div><div class="stars">★★★★★</div><span id="reviews-count">No reviews yet</span></div></div>
+            <div class="reviews-overview"><div><span class="section-kicker">From our customers</span><h2>Words that keep us creating.</h2></div><div class="rating-summary"><strong id="reviews-average">—</strong><div><div class="stars">★★★★★</div><span id="reviews-count">No reviews yet</span></div></div></div>
             <div id="reviews-list" class="reviews-grid"><p class="reviews-empty">Reviews will appear here after customers share them.</p></div>
             <form id="review-form" class="review-form">
                 <div class="review-form-heading"><span class="section-kicker">Your voice matters</span><h3>Leave a review</h3></div>
                 <div class="review-form-fields">
-                    <div><input type="text" id="review-customer-id" placeholder="Customer ID" required /><button type="button" class="review-id-help" onclick="openModal('lookup-modal')">Forgot your ID? Find it</button></div>
+                    <div><input type="text" id="review-customer-id" placeholder="Customer ID" readonly required /><span id="review-login-hint" class="review-id-help"></span></div>
                     <select id="review-rating" required aria-label="Choose a rating"><option value="">Choose rating</option><option value="5">★★★★★ Excellent</option><option value="4">★★★★ Very good</option><option value="3">★★★ Good</option><option value="2">★★ Needs improvement</option><option value="1">★ Poor</option></select>
                 </div>
                 <textarea id="review-comment" rows="4" maxlength="1000" placeholder="Write your honest experience..." required></textarea>

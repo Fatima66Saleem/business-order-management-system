@@ -25,30 +25,45 @@
     </nav>
 
     <main class="about-page">
-        <section class="about-hero">
-            <span class="section-kicker">Our story</span>
-            <h1>Thoughtful pieces, made by hand.</h1>
-            <p>Uzfa Creations brings together handmade gifts and creative details designed to make everyday moments feel special.</p>
-            <a class="btn-hero-primary" href="index.html#shop">Explore the collection</a>
+        <section class="page-hero about-hero">
+            <div class="page-hero-copy">
+                <span class="section-kicker">The Uzfa Creations story</span>
+                <h1>Made for the moments people remember.</h1>
+                <p>Thoughtful bouquets, keepsakes and creative projects made by hand, then finished with the details that make them yours.</p>
+                <div class="page-hero-actions"><a class="btn-hero-primary" href="index.html#shop">Explore the collection</a><a class="text-link" href="#our-craft">Discover our craft <span>→</span></a></div>
+                <div class="hero-note"><span>✦</span> Handmade in Pakistan for every celebration</div>
+            </div>
+            <div class="page-hero-media"><img src="/uploads/products/db9524e2b4464dfeb611c6d9d63ddab0.jpg" alt="Handmade rose bouquet by Uzfa Creations" /><span class="media-stamp">Made<br />with care</span></div>
         </section>
 
-        <section class="about-page-grid">
+        <section class="about-page-grid reveal" id="our-craft">
             <article>
                 <span class="section-kicker">Made with care</span>
                 <h2>Small details. Personal meaning.</h2>
                 <p>From bouquets and resin keychains to school projects, every piece is prepared with care and attention to the person receiving it.</p>
                 <p>Choose from our collection or add a personal message, colour or initial to selected products.</p>
             </article>
-            <div class="about-page-art" aria-hidden="true">🌸<br />✂️ 💝</div>
+            <div class="about-page-art">
+                <div class="about-page-art-photo">
+                    <img src="/uploads/products/db9524e2b4464dfeb611c6d9d63ddab0.jpg" alt="Handmade bouquet by Uzfa Creations" />
+                </div>
+                <div class="about-page-art-badge top">🎀 Handmade</div>
+                <div class="about-page-art-badge bottom">💝 With Love</div>
+            </div>
         </section>
 
-        <section class="about-page-values">
-            <div><strong>01</strong><h3>Handcrafted</h3><p>Unique products made with patience and care.</p></div>
-            <div><strong>02</strong><h3>Custom orders</h3><p>Personal touches that make gifts truly yours.</p></div>
-            <div><strong>03</strong><h3>Reliable service</h3><p>Clear orders, fair pricing and helpful support.</p></div>
+        <section class="about-page-values reveal-stagger">
+            <div><span class="value-icon">✂️</span><strong>01</strong><h3>Handcrafted</h3><p>Unique products made with patience and care.</p></div>
+            <div><span class="value-icon">🎁</span><strong>02</strong><h3>Custom orders</h3><p>Personal touches that make gifts truly yours.</p></div>
+            <div><span class="value-icon">🤝</span><strong>03</strong><h3>Reliable service</h3><p>Clear orders, fair pricing and helpful support.</p></div>
         </section>
 
-        <section class="about-page-offer">
+        <section class="about-process reveal">
+            <div class="process-heading"><span class="section-kicker">From idea to gift</span><h2>A personal touch at every step.</h2></div>
+            <ol class="process-list"><li><span>01</span><strong>Choose a piece</strong><p>Browse bouquets, resin art and handmade gifts.</p></li><li><span>02</span><strong>Make it yours</strong><p>Add colours, initials or a message for someone special.</p></li><li><span>03</span><strong>We create it</strong><p>Your order is prepared carefully and delivered to your city.</p></li></ol>
+        </section>
+
+        <section class="about-page-offer reveal">
             <div><span class="section-kicker">Save on every order</span><h2>More in your basket, more in your pocket.</h2></div>
             <p>Get <strong>5% off</strong> orders from Rs. 2,000 and <strong>10% off</strong> orders above Rs. 5,000. The discount is applied automatically at checkout.</p>
             <a class="btn-checkout-confirm" href="index.html#offers">View offers</a>
@@ -62,5 +77,17 @@
         <div class="social-links"><a href="https://youtube.com/@uzfacreations?si=7QExLx3jJGVnaBSm" target="_blank" rel="noopener">▶ YouTube</a><a href="https://www.instagram.com/uzfacreations?igsi=Ym44YXc0OXFiZ2Ez" target="_blank" rel="noopener">◎ Instagram</a></div>
         <div class="footer-links"><a href="index.html">Home</a> · <a href="index.html#shop">Shop</a> · <a href="index.html#offers">Offers</a> · <a href="contact.html">Contact</a> · <a href="reviews.html">Reviews</a></div>
     </footer>
+
+    <script>
+        const aboutRevealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('in-view');
+                    aboutRevealObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.15 });
+        document.querySelectorAll('.reveal, .reveal-stagger').forEach(el => aboutRevealObserver.observe(el));
+    </script>
 </body>
 </html>

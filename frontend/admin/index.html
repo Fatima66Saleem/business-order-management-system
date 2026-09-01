@@ -51,7 +51,7 @@
                 </div>
                 <div class="form-group">
                     <label>Description</label>
-                    <input type="text" id="edit-product-desc" />
+                    <textarea id="edit-product-desc" rows="4" maxlength="1000"></textarea>
                 </div>
                 <div class="form-group"><label>Product images</label><div id="edit-current-images" class="image-preview-list"></div><input type="file" id="edit-product-image" accept="image/jpeg,image/png,image/webp,image/gif" multiple /><div id="edit-image-preview" class="image-preview-list"></div><small class="image-help">Select one or more new images to add to this product gallery.</small></div>
                 <div class="modal-actions">
@@ -83,8 +83,12 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Address</label>
+                    <label>Delivery City (Pakistan)</label>
                     <input type="text" id="edit-customer-address" />
+                </div>
+                <div class="form-group">
+                    <label>Complete Delivery Address</label>
+                    <textarea id="edit-customer-delivery-address" rows="3" minlength="8" maxlength="500" placeholder="House/flat number, street, area and nearby landmark"></textarea>
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn-ghost" onclick="closeModal('edit-customer-modal')">Cancel</button>
@@ -94,8 +98,27 @@
         </div>
     </div>
 
+    <!-- ─── LOGIN SCREEN ─── -->
+    <div id="login-screen" class="login-screen hidden">
+        <form id="login-form" class="login-box">
+            <img class="login-logo" src="../customer/assets/uzfa_logo.png" alt="Uzfa Creations" />
+            <h1>Admin Login</h1>
+            <p>Sign in to manage Uzfa Creations</p>
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="login-username" autocomplete="username" required />
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="login-password" autocomplete="current-password" required />
+            </div>
+            <button type="submit" class="btn-primary login-submit">Log In</button>
+            <p id="login-error" class="login-error hidden"></p>
+        </form>
+    </div>
+
     <!-- ─── LAYOUT ─── -->
-    <div class="layout">
+    <div class="layout hidden" id="app-layout">
 
         <!-- ========== SIDEBAR ========== -->
         <aside class="sidebar" id="sidebar">
@@ -153,6 +176,7 @@
                 <div class="topbar-right">
                     <span class="admin-badge">👤 Admin</span>
                     <span class="online-dot"></span>
+                    <button class="btn-ghost logout-btn" id="logout-btn">Logout</button>
                 </div>
             </header>
 
@@ -237,7 +261,7 @@
                         <input type="text" id="p-cat" placeholder="Category" required />
                         <input type="number" id="p-price" placeholder="Price" step="0.01" min="0" required />
                         <input type="number" id="p-qty" placeholder="Qty" min="0" required />
-                        <input type="text" id="p-desc" placeholder="Description (optional)" />
+                        <textarea id="p-desc" rows="2" maxlength="1000" placeholder="Description (optional)"></textarea>
                         <input type="file" id="p-image" accept="image/jpeg,image/png,image/webp,image/gif" multiple />
                         <div id="new-image-preview" class="image-preview-list"></div>
                         <button type="submit" class="btn-primary">+ Add</button>
@@ -280,7 +304,8 @@
                         <input type="text" id="c-name" placeholder="Full Name" required />
                         <input type="email" id="c-email" placeholder="Email" />
                         <input type="text" id="c-phone" placeholder="Phone" />
-                        <input type="text" id="c-address" placeholder="Address" />
+                        <input type="text" id="c-address" placeholder="Delivery City (Pakistan)" required />
+                        <input type="text" id="c-delivery-address" placeholder="Complete delivery address" required />
                         <button type="submit" class="btn-primary">+ Add</button>
                     </form>
                 </div>
@@ -293,7 +318,7 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Address</th><th>Actions</th>
+                                    <th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>City</th><th>Delivery Address</th><th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="customers-tbody"></tbody>
@@ -322,8 +347,24 @@
                                 <label>Customer</label>
                                 <select id="o-customer" required>
                                     <option value="">Select customer...</option>
+                                    <option value="__new__">+ Add new customer</option>
                                 </select>
                             </div>
+                            <div class="form-group">
+                                <label>Order Source</label>
+                                <select id="o-source">
+                                    <option value="manual" selected>📞 Phone/WhatsApp (manual)</option>
+                                    <option value="web">🌐 Website</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="new-order-customer-fields" class="new-order-customer-fields hidden">
+                            <div class="form-group"><label>Customer name</label><input type="text" id="o-new-customer-name" placeholder="Customer full name" /></div>
+                            <div class="form-group"><label>Phone / WhatsApp</label><input type="tel" id="o-new-customer-phone" placeholder="e.g. 03001234567" /></div>
+                            <div class="form-group"><label>Email (optional)</label><input type="email" id="o-new-customer-email" placeholder="e.g. customer@example.com" /></div>
+                            <div class="form-group"><label>Delivery city (Pakistan)</label><input type="text" id="o-new-customer-city" placeholder="e.g. Pakpattan" /></div>
+                            <div class="form-group new-order-address"><label>Complete delivery address</label><textarea id="o-new-customer-address" rows="3" minlength="8" maxlength="500" placeholder="House/flat number, street, area and nearby landmark"></textarea></div>
                         </div>
 
                         <div id="order-items-container"></div>
@@ -442,6 +483,31 @@
             </section>
 
         </main>
+    </div>
+
+    <!-- ─── AI ASSISTANT WIDGET ─── -->
+    <button id="agent-bubble" class="agent-bubble hidden" onclick="toggleAgentPanel()" title="AI Assistant">💬</button>
+    <div id="agent-panel" class="agent-panel hidden">
+        <div class="agent-panel-header">
+            <span>💬 Shop Assistant</span>
+            <div class="agent-header-actions">
+                <button class="agent-icon-btn" onclick="resetAgentChat()" title="New chat">🔄</button>
+                <button class="agent-icon-btn" onclick="toggleAgentPanel()" title="Close">✕</button>
+            </div>
+        </div>
+        <div id="agent-messages" class="agent-messages">
+            <div class="agent-msg agent-msg-model">
+                Hi! Ask me to check stock, create/update products, manage orders or customers, or pull a quick report.
+            </div>
+        </div>
+        <div id="agent-confirm-row" class="agent-confirm-row hidden">
+            <button class="agent-confirm-yes" onclick="agentConfirm(true)">✅ Yes, proceed</button>
+            <button class="agent-confirm-no" onclick="agentConfirm(false)">❌ No, cancel</button>
+        </div>
+        <form id="agent-form" class="agent-input-row" onsubmit="return submitAgentMessage(event)">
+            <input type="text" id="agent-input" placeholder="e.g. show me low stock products" autocomplete="off" />
+            <button type="submit" id="agent-send-btn">➤</button>
+        </form>
     </div>
 
     <script src="admin.js"></script>

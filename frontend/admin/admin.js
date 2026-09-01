@@ -9,6 +9,83 @@ let allProducts = [];
 let allCustomers = [];
 let allOrders = [];
 let isDarkMode = false;
+let adminToken = localStorage.getItem("uzfa_admin_token") || null;
+
+// Falls back to a placeholder icon when a product's stored image file is missing
+function handleImageError(img, placeholderHtml) {
+    img.outerHTML = placeholderHtml;
+}
+
+function escapeHtml(value) {
+    const element = document.createElement("div");
+    element.textContent = value || "";
+    return element.innerHTML;
+}
+
+// ============================================================
+// AUTH
+// ============================================================
+function authHeader() {
+    return adminToken ? { Authorization: `Bearer ${adminToken}` } : {};
+}
+
+function showApp() {
+    document.getElementById("login-screen").classList.add("hidden");
+    document.getElementById("app-layout").classList.remove("hidden");
+    document.getElementById("agent-bubble").classList.remove("hidden");
+    loadDashboard();
+    populateCustomerSelect();
+}
+
+function showLogin() {
+    document.getElementById("app-layout").classList.add("hidden");
+    document.getElementById("login-screen").classList.remove("hidden");
+    document.getElementById("agent-bubble").classList.add("hidden");
+    document.getElementById("agent-panel").classList.add("hidden");
+}
+
+function logout() {
+    adminToken = null;
+    localStorage.removeItem("uzfa_admin_token");
+    resetAgentChat();
+    showLogin();
+}
+
+document.getElementById("login-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const errorEl = document.getElementById("login-error");
+    errorEl.classList.add("hidden");
+
+    const username = document.getElementById("login-username").value.trim();
+    const password = document.getElementById("login-password").value;
+
+    try {
+        const res = await fetch(`${API}/auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Login failed");
+        if (data.role !== "admin") throw new Error("This account is not an admin account");
+
+        adminToken = data.access_token;
+        localStorage.setItem("uzfa_admin_token", adminToken);
+        e.target.reset();
+        showApp();
+    } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.classList.remove("hidden");
+    }
+});
+
+document.getElementById("logout-btn").addEventListener("click", logout);
+
+if (adminToken) {
+    showApp();
+} else {
+    showLogin();
+}
 
 // ============================================================
 // TOAST
@@ -121,9 +198,14 @@ async function apiFetch(path, options = {}) {
         ...options,
         headers: {
             'Content-Type': 'application/json',
+            ...authHeader(),
             ...(options.headers || {})
         }
     });
+    if (res.status === 401) {
+        logout();
+        throw new Error("Session expired, please log in again");
+    }
     if (!res.ok) {
         let detail = "Request failed";
         try {
@@ -279,18 +361,22 @@ function renderProducts(list) {
 
     tbody.innerHTML = list.map(p => {
         const qtyClass = p.quantity === 0 ? "out" : p.quantity <= 5 ? "low" : "ok";
+        const productId = encodeURIComponent(String(p.product_id));
+        const name = escapeHtml(p.name);
+        const category = escapeHtml(p.category);
+        const description = escapeHtml(p.description || "—");
         return `
         <tr>
-            <td>${p.image_url ? `<img class="product-thumb" src="${API}${p.image_url}" alt="${p.name}">` : '<span class="product-thumb-placeholder">🌸</span>'}</td>
-            <td><strong>${p.product_id}</strong></td>
-            <td>${p.name}</td>
-            <td>${p.category}</td>
+            <td>${p.image_url ? `<img class="product-thumb" src="${API}${p.image_url}" alt="${name}" onerror="handleImageError(this, '&lt;span class=&quot;product-thumb-placeholder&quot;&gt;🌸&lt;/span&gt;')">` : '<span class="product-thumb-placeholder">🌸</span>'}</td>
+            <td><strong>${escapeHtml(p.product_id)}</strong></td>
+            <td>${name}</td>
+            <td>${category}</td>
             <td><strong>Rs. ${p.price.toLocaleString()}</strong></td>
             <td><span class="qty-badge ${qtyClass}">${p.quantity}</span></td>
-            <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.description || "—"}</td>
+            <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${description}</td>
             <td>
-                <button class="action-btn edit"   onclick="openEditProduct('${p.product_id}')">✏️ Edit</button>
-                <button class="action-btn delete" onclick="confirmDeleteProduct('${p.product_id}')">🗑️ Del</button>
+                <button class="action-btn edit"   onclick="openEditProduct(decodeURIComponent('${productId}'))">✏️ Edit</button>
+                <button class="action-btn delete" onclick="confirmDeleteProduct(decodeURIComponent('${productId}'))">🗑️ Del</button>
             </td>
         </tr>`;
     }).join("");
@@ -300,7 +386,7 @@ async function uploadProductGallery(productId, files) {
     if (!files || files.length === 0) return;
     const formData = new FormData();
     Array.from(files).forEach(file => formData.append("images", file));
-    const response = await fetch(`${API}/products/${productId}/gallery`, { method: "POST", body: formData });
+    const response = await fetch(`${API}/products/${productId}/gallery`, { method: "POST", headers: authHeader(), body: formData });
     if (!response.ok) {
         const result = await response.json();
         throw new Error(result.detail || "Image gallery upload failed");
@@ -467,6 +553,7 @@ function renderCustomers(list) {
             <td>${c.email || "—"}</td>
             <td>${c.phone || "—"}</td>
             <td>${c.address || "—"}</td>
+            <td>${c.delivery_address || "—"}</td>
             <td>
                 <button class="action-btn edit"   onclick="openEditCustomer('${c.customer_id}')">✏️ Edit</button>
                 <button class="action-btn delete" onclick="confirmDeleteCustomer('${c.customer_id}')">🗑️ Del</button>
@@ -502,7 +589,8 @@ document.getElementById("customer-form").addEventListener("submit", async e => {
         customer_name: document.getElementById("c-name").value.trim(),
         email: document.getElementById("c-email").value.trim(),
         phone: document.getElementById("c-phone").value.trim(),
-        address: verifiedAddress
+        address: verifiedAddress,
+        delivery_address: document.getElementById("c-delivery-address").value.trim()
     };
 
     try {
@@ -552,6 +640,7 @@ function openEditCustomer(customerId) {
     document.getElementById("edit-customer-email").value = c.email || "";
     document.getElementById("edit-customer-phone").value = c.phone || "";
     document.getElementById("edit-customer-address").value = c.address || "";
+    document.getElementById("edit-customer-delivery-address").value = c.delivery_address || "";
     openModal("edit-customer-modal");
 }
 
@@ -562,7 +651,8 @@ document.getElementById("edit-customer-form").addEventListener("submit", async e
         customer_name: document.getElementById("edit-customer-name").value.trim(),
         email: document.getElementById("edit-customer-email").value.trim(),
         phone: document.getElementById("edit-customer-phone").value.trim(),
-        address: document.getElementById("edit-customer-address").value.trim()
+        address: document.getElementById("edit-customer-address").value.trim(),
+        delivery_address: document.getElementById("edit-customer-delivery-address").value.trim()
     };
 
     try {
@@ -608,10 +698,19 @@ async function populateCustomerSelect() {
     try {
         const customers = await apiFetch("/customers/");
         const sel = document.getElementById("o-customer");
-        sel.innerHTML = `<option value="">Select customer...</option>` +
+        sel.innerHTML = `<option value="">Select customer...</option><option value="__new__">+ Add new customer</option>` +
             customers.map(c => `<option value="${c.customer_id}">${c.customer_id} — ${c.customer_name}</option>`).join("");
     } catch {}
 }
+
+document.getElementById("o-customer").addEventListener("change", event => {
+    const isNewCustomer = event.target.value === "__new__";
+    const fields = document.getElementById("new-order-customer-fields");
+    fields.classList.toggle("hidden", !isNewCustomer);
+    ["o-new-customer-name", "o-new-customer-phone", "o-new-customer-city", "o-new-customer-address"].forEach(id => {
+        document.getElementById(id).required = isNewCustomer;
+    });
+});
 
 // Add item row to order form
 document.getElementById("add-item-btn").addEventListener("click", () => {
@@ -666,13 +765,46 @@ document.getElementById("order-form").addEventListener("submit", async e => {
         return;
     }
 
-    const body = {
-        order_id: document.getElementById("o-id").value.trim(),
-        customer_id: document.getElementById("o-customer").value,
-        items
-    };
+    let customerId = document.getElementById("o-customer").value;
+    if (!customerId) {
+        toast("Select a customer or add a new one", "error");
+        return;
+    }
 
     try {
+        if (customerId === "__new__") {
+            const name = document.getElementById("o-new-customer-name").value.trim();
+            const phone = document.getElementById("o-new-customer-phone").value.trim();
+            const email = document.getElementById("o-new-customer-email").value.trim();
+            const city = document.getElementById("o-new-customer-city").value.trim();
+            const deliveryAddress = document.getElementById("o-new-customer-address").value.trim();
+            if (!name || !phone || !city || deliveryAddress.length < 8) {
+                toast("Enter the new customer's name, phone, Pakistan city, and complete address", "error");
+                return;
+            }
+            customerId = "C" + Date.now().toString().slice(-8);
+            await apiFetch("/customers/", {
+                method: "POST",
+                body: JSON.stringify({
+                    customer_id: customerId,
+                    customer_name: name,
+                    phone,
+                    email: email || null,
+                    address: city,
+                    delivery_address: deliveryAddress
+                })
+            });
+            await populateCustomerSelect();
+            document.getElementById("o-customer").value = customerId;
+        }
+
+        const body = {
+        order_id: document.getElementById("o-id").value.trim(),
+        customer_id: customerId,
+        source: document.getElementById("o-source").value,
+        items
+        };
+
         await apiFetch("/orders/", {
             method: "POST",
             body: JSON.stringify(body)
@@ -682,6 +814,7 @@ document.getElementById("order-form").addEventListener("submit", async e => {
         toast("Order created! 🧾");
         loadOrders();
         loadProducts();
+        populateCustomerSelect();
     } catch (err) {
         toast("Error: " + err.message, "error");
     }
@@ -734,16 +867,19 @@ function renderOrders(list) {
 
     container.innerHTML = [...list].reverse().map(o => {
         const itemLines = o.items.map(it =>
-            `<div class="order-item-line">• ${it.product_name || it.product_id} × ${it.quantity} = Rs. ${it.item_total.toLocaleString()}${it.customization ? ` <em>(${it.customization})</em>` : ""}</div>`
+            `<div class="order-item-line">${it.product_image_url ? `<img class="order-item-image" src="${API}${it.product_image_url}" alt="${it.product_name || it.product_id}" onerror="handleImageError(this, '&lt;span class=&quot;order-item-image-placeholder&quot;&gt;🌸&lt;/span&gt;')">` : '<span class="order-item-image-placeholder">🌸</span>'}<span>${it.product_name || it.product_id} × ${it.quantity} = Rs. ${it.item_total.toLocaleString()}${it.customization ? ` <em>(${it.customization})</em>` : ""}</span></div>`
         ).join("");
 
         const date = o.created_at ? new Date(o.created_at).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" }) : "";
+        const sourceBadge = o.source === "manual"
+            ? `<span class="source-badge manual">📞 Manual</span>`
+            : `<span class="source-badge web">🌐 Website</span>`;
 
         return `
         <div class="order-card">
             <div class="order-card-top">
                 <div>
-                    <div class="order-card-id">Order ${o.order_id}</div>
+                    <div class="order-card-id">Order ${o.order_id} ${sourceBadge}</div>
                     <div class="order-card-cust">👤 ${o.customer_name || o.customer_id}</div>
                 </div>
                 <div style="text-align:right">
@@ -752,32 +888,44 @@ function renderOrders(list) {
                 </div>
             </div>
             <div class="order-card-items">${itemLines}</div>
+            ${o.customer_reply ? `<div class="customer-reply-note"><strong>Customer approved</strong><span>${escapeHtml(o.customer_reply)}</span></div>` : ""}
             <div class="order-card-footer" style="font-size:.82rem;color:var(--muted)">
-                <span>Subtotal: Rs. ${o.subtotal.toLocaleString()} &nbsp;|&nbsp; Discount: Rs. ${o.discount.toLocaleString()}</span>
+                <span>Subtotal: Rs. ${o.subtotal.toLocaleString()} &nbsp;|&nbsp; Discount: Rs. ${o.discount.toLocaleString()} &nbsp;|&nbsp; Delivery: Rs. ${(o.delivery_fee || 0).toLocaleString()}</span>
                 <span class="status-badge ${o.status}">${o.status}</span>
             </div>
-            <div class="order-card-footer">
-                <select class="order-status-select" data-order-id="${o.order_id}" onchange="updateOrderStatus('${o.order_id}', this.value)">
+            <div class="order-review-update">
+                <label for="order-note-${o.order_id}">Customer update / material review</label>
+                <textarea id="order-note-${o.order_id}" class="order-note-input" data-order-id="${o.order_id}" rows="2" maxlength="1000" placeholder="Example: Gold ribbon is unavailable. We can use champagne ribbon instead.">${escapeHtml(o.admin_note)}</textarea>
+                <div class="order-card-footer">
+                <select class="order-status-select" data-order-id="${o.order_id}">
                     <option ${o.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                    <option ${o.status === 'Pending Review' ? 'selected' : ''}>Pending Review</option>
+                    <option ${o.status === 'Needs Customer Reply' ? 'selected' : ''}>Needs Customer Reply</option>
                     <option ${o.status === 'Processing' ? 'selected' : ''}>Processing</option>
                     <option ${o.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
                     <option ${o.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
                 </select>
+                <button class="action-btn edit" onclick="saveOrderReview('${o.order_id}')">Save update</button>
                 <button class="action-btn delete" onclick="confirmDeleteOrder('${o.order_id}')">🗑️ Delete</button>
+                </div>
             </div>
         </div>`;
     }).join("");
 }
 
 // Update order status
-async function updateOrderStatus(orderId, status) {
+async function saveOrderReview(orderId) {
+    const status = document.querySelector(`.order-status-select[data-order-id="${orderId}"]`).value;
+    const adminNote = document.querySelector(`.order-note-input[data-order-id="${orderId}"]`).value.trim();
     try {
-        await apiFetch(`/orders/${orderId}/status`, {
+        const updatedOrder = await apiFetch(`/orders/${orderId}/status`, {
             method: "PATCH",
-            body: JSON.stringify({ status })
+            body: JSON.stringify({ status, admin_note: adminNote })
         });
-        toast(`Order ${orderId} → ${status} ✅`);
-        loadOrders();
+        const orderIndex = allOrders.findIndex(order => order.order_id === orderId);
+        if (orderIndex !== -1) allOrders[orderIndex] = updatedOrder;
+        applyOrderFilters();
+        toast(`Order ${orderId} → ${updatedOrder.status} ✅`);
     } catch (err) {
         toast("Error: " + err.message, "error");
     }
@@ -861,7 +1009,7 @@ async function uploadFile(type) {
     fd.append("file", input.files[0]);
 
     try {
-        const data = await fetch(`${API}/admin/upload/${type}`, { method: "POST", body: fd })
+        const data = await fetch(`${API}/admin/upload/${type}`, { method: "POST", headers: authHeader(), body: fd })
             .then(r => r.json());
 
         result.classList.remove("hidden", "error", "success");
@@ -978,4 +1126,140 @@ document.addEventListener("keydown", (e) => {
 // ============================================================
 // INIT
 // ============================================================
-loadDashboard();
+// Dashboard now loads after a successful login (see showApp() above).
+
+// ============================================================
+// AI ASSISTANT WIDGET
+// ============================================================
+let agentHistory = [];       // {role: "user"|"model", text: string}
+let agentBusy = false;
+let agentPendingConfirm = false;
+
+function toggleAgentPanel() {
+    document.getElementById("agent-panel").classList.toggle("hidden");
+    if (!document.getElementById("agent-panel").classList.contains("hidden")) {
+        document.getElementById("agent-input").focus();
+    }
+}
+
+function resetAgentChat() {
+    agentHistory = [];
+    agentPendingConfirm = false;
+    document.getElementById("agent-confirm-row").classList.add("hidden");
+    document.getElementById("agent-messages").innerHTML = `
+        <div class="agent-msg agent-msg-model">
+            Hi! Ask me to check stock, create/update products, manage orders or customers, or pull a quick report.
+        </div>`;
+}
+
+async function refreshAdminAfterAgent() {
+    await loadDashboard();
+    renderProducts(getFilteredProducts());
+    renderCategoryCounts();
+
+    const customerQuery = document.getElementById("customer-search").value.toLowerCase();
+    const visibleCustomers = allCustomers.filter(customer =>
+        customer.customer_id.toLowerCase().includes(customerQuery) ||
+        customer.customer_name.toLowerCase().includes(customerQuery) ||
+        (customer.email || "").toLowerCase().includes(customerQuery)
+    );
+    renderCustomers(visibleCustomers);
+    applyOrderFilters();
+    populateCustomerSelect();
+}
+
+function agentAppendMessage(role, text) {
+    const wrap = document.getElementById("agent-messages");
+    const div = document.createElement("div");
+    div.className = `agent-msg agent-msg-${role}`;
+    div.textContent = text;
+    wrap.appendChild(div);
+    wrap.scrollTop = wrap.scrollHeight;
+}
+
+function agentAppendTyping() {
+    const wrap = document.getElementById("agent-messages");
+    const div = document.createElement("div");
+    div.className = "agent-msg agent-msg-model agent-typing";
+    div.id = "agent-typing-indicator";
+    div.textContent = "…";
+    wrap.appendChild(div);
+    wrap.scrollTop = wrap.scrollHeight;
+}
+
+function agentRemoveTyping() {
+    document.getElementById("agent-typing-indicator")?.remove();
+}
+
+async function agentSend(text) {
+    if (agentBusy || !text.trim()) return;
+    agentBusy = true;
+    document.getElementById("agent-send-btn").disabled = true;
+    document.getElementById("agent-confirm-row").classList.add("hidden");
+    agentPendingConfirm = false;
+
+    agentAppendMessage("user", text);
+    agentAppendTyping();
+
+    try {
+        const res = await fetch(`${API}/agent/chat`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...authHeader() },
+            body: JSON.stringify({ message: text, history: agentHistory })
+        });
+
+        agentRemoveTyping();
+
+        if (res.status === 401) {
+            agentAppendMessage("model", "Your session expired — please log in again.");
+            logout();
+            return;
+        }
+
+        const data = await res.json();
+        if (!res.ok) {
+            agentAppendMessage("model", `⚠️ ${data.detail || "Something went wrong."}`);
+            return;
+        }
+
+        agentHistory.push({ role: "user", text });
+        agentHistory.push({ role: "model", text: data.reply });
+        agentAppendMessage("model", data.reply);
+
+        if (data.requires_confirmation) {
+            agentPendingConfirm = true;
+            document.getElementById("agent-confirm-row").classList.remove("hidden");
+        } else {
+            await refreshAdminAfterAgent();
+        }
+    } catch (err) {
+        agentRemoveTyping();
+        agentAppendMessage("model", "⚠️ Couldn't reach the assistant. Is the server running?");
+    } finally {
+        agentBusy = false;
+        document.getElementById("agent-send-btn").disabled = false;
+    }
+}
+
+function submitAgentMessage(e) {
+    e.preventDefault();
+    const input = document.getElementById("agent-input");
+    const text = input.value.trim();
+    if (!text) return false;
+    input.value = "";
+    agentSend(text);
+    return false;
+}
+
+function agentConfirm(yes) {
+    document.getElementById("agent-confirm-row").classList.add("hidden");
+    agentPendingConfirm = false;
+    if (yes) {
+        agentSend("Yes, please proceed.");
+    } else {
+        agentHistory.push({ role: "user", text: "No, cancel that." });
+        agentHistory.push({ role: "model", text: "Okay, cancelled — nothing was changed." });
+        agentAppendMessage("user", "No, cancel that.");
+        agentAppendMessage("model", "Okay, cancelled — nothing was changed.");
+    }
+}
