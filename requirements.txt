@@ -11,3 +11,18 @@ fastapi>=0.110
 uvicorn[standard]>=0.29
 python-multipart>=0.0.9
 pydantic>=2.0
+
+# Authentication
+python-jose[cryptography]>=3.3
+bcrypt>=4.0
+email-validator>=2.0
+
+# Agentic AI tools (MCP server)
+# Pinned below 2.0: mcp 2.x renamed FastMCP to MCPServer and changed its
+# import path (mcp.server.mcpserver), which breaks mcp_server.py's
+# `from mcp.server.fastmcp import FastMCP` import.
+mcp[cli]>=1.2,<2.0
+
+# In-website AI chat agent (admin + customer)
+# Groq (free, no credit card): https://console.groq.com/keys
+openai>=1.50
