@@ -1,3 +1,34 @@
+# Environment files may contain API keys, passwords, and other local secrets.
 .env
+.env.*
+!.env.example
+
+# Local Python environments are machine-specific and reproducible from requirements.txt.
+.venv/
+venv/
+
+ENV/
+
+# Python bytecode and tool caches are generated during local development.
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local SQLite databases are runtime data, not source code.
+*.db
+*.sqlite
+*.sqlite3
+
+# Product uploads are generated at runtime. Already tracked sample images stay tracked.
+uploads/
+
+# IDE and operating-system metadata is local to each developer machine.
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
