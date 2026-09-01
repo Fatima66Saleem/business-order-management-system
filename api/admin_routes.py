@@ -1,7 +1,7 @@
 import csv
 import json
 import io
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
 from models.database import SessionLocal
 from models.db_models import DBProduct, DBCustomer
 from utils.data_cleaner import (
@@ -10,6 +10,7 @@ from utils.data_cleaner import (
     is_valid_name
 )
 from schemas.upload_schema import UploadSummary
+from api.deps import require_admin
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -34,7 +35,7 @@ def parse_uploaded_file(file: UploadFile, content: bytes) -> list[dict]:
 
 
 @router.post("/upload/products", response_model=UploadSummary)
-async def upload_products(file: UploadFile = File(...)):
+async def upload_products(file: UploadFile = File(...), admin: dict = Depends(require_admin)):
     content = await file.read()
     rows = parse_uploaded_file(file, content)
 
@@ -84,7 +85,7 @@ async def upload_products(file: UploadFile = File(...)):
 
 
 @router.post("/upload/customers", response_model=UploadSummary)
-async def upload_customers(file: UploadFile = File(...)):
+async def upload_customers(file: UploadFile = File(...), admin: dict = Depends(require_admin)):
     content = await file.read()
     rows = parse_uploaded_file(file, content)
 

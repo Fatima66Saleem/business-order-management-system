@@ -1,14 +1,16 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from models.database import SessionLocal
 from models.db_models import DBCustomer, DBOrder
 from schemas.customer_schema import CustomerCreate, CustomerUpdate, CustomerResponse
+from api.deps import require_admin
+from utils.delivery import verified_pakistan_city
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
 
 # GET /customers -> list all customers
 @router.get("/", response_model=list[CustomerResponse])
-def get_all_customers():
+def get_all_customers(admin: dict = Depends(require_admin)):
     db = SessionLocal()
     customers = db.query(DBCustomer).all()
     db.close()
@@ -37,7 +39,7 @@ def lookup_customer_id(
 
 # GET /customers/{customer_id} -> get one specific customer
 @router.get("/{customer_id}", response_model=CustomerResponse)
-def get_customer(customer_id: str):
+def get_customer(customer_id: str, admin: dict = Depends(require_admin)):
     db = SessionLocal()
     customer = db.query(DBCustomer).filter(DBCustomer.customer_id == customer_id).first()
     db.close()
@@ -46,16 +48,28 @@ def get_customer(customer_id: str):
     return customer
 
 
-# POST /customers -> register a new customer
+# POST /customers -> register a new customer (admin adding a customer manually)
 @router.post("/", response_model=CustomerResponse)
-def create_customer(customer: CustomerCreate):
+def create_customer(customer: CustomerCreate, admin: dict = Depends(require_admin)):
     db = SessionLocal()
     existing = db.query(DBCustomer).filter(DBCustomer.customer_id == customer.customer_id).first()
     if existing:
         db.close()
         raise HTTPException(status_code=400, detail="Customer ID already exists")
 
-    new_customer = DBCustomer(**customer.model_dump())
+    customer_data = customer.model_dump()
+    if customer_data["address"]:
+        city = verified_pakistan_city(customer_data["address"])
+        if not city:
+            db.close()
+            raise HTTPException(status_code=400, detail="Enter a valid Pakistan delivery city")
+        customer_data["address"] = city
+    if not customer_data.get("delivery_address") or len(customer_data["delivery_address"].strip()) < 8:
+        db.close()
+        raise HTTPException(status_code=400, detail="Enter the customer's house, street, and area for delivery")
+    customer_data["delivery_address"] = customer_data["delivery_address"].strip()
+
+    new_customer = DBCustomer(**customer_data)
     db.add(new_customer)
     db.commit()
     db.refresh(new_customer)
@@ -65,14 +79,27 @@ def create_customer(customer: CustomerCreate):
 
 # PUT /customers/{customer_id} -> update a customer
 @router.put("/{customer_id}", response_model=CustomerResponse)
-def update_customer(customer_id: str, updates: CustomerUpdate):
+def update_customer(customer_id: str, updates: CustomerUpdate, admin: dict = Depends(require_admin)):
     db = SessionLocal()
     customer = db.query(DBCustomer).filter(DBCustomer.customer_id == customer_id).first()
     if not customer:
         db.close()
         raise HTTPException(status_code=404, detail="Customer not found")
 
-    for field, value in updates.model_dump(exclude_unset=True).items():
+    update_data = updates.model_dump(exclude_unset=True)
+    if update_data.get("address"):
+        city = verified_pakistan_city(update_data["address"])
+        if not city:
+            db.close()
+            raise HTTPException(status_code=400, detail="Enter a valid Pakistan delivery city")
+        update_data["address"] = city
+    if "delivery_address" in update_data:
+        if not update_data["delivery_address"] or len(update_data["delivery_address"].strip()) < 8:
+            db.close()
+            raise HTTPException(status_code=400, detail="Enter the customer's house, street, and area for delivery")
+        update_data["delivery_address"] = update_data["delivery_address"].strip()
+
+    for field, value in update_data.items():
         setattr(customer, field, value)
 
     db.commit()
@@ -83,7 +110,7 @@ def update_customer(customer_id: str, updates: CustomerUpdate):
 
 # DELETE /customers/{customer_id} -> delete a customer
 @router.delete("/{customer_id}")
-def delete_customer(customer_id: str):
+def delete_customer(customer_id: str, admin: dict = Depends(require_admin)):
     db = SessionLocal()
     customer = db.query(DBCustomer).filter(DBCustomer.customer_id == customer_id).first()
     if not customer:

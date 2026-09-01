@@ -1,9 +1,10 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 
 from models.database import SessionLocal
 from models.db_models import DBCustomer, DBReview
 from schemas.review_schema import ReviewCreate, ReviewResponse
+from api.deps import get_current_user
 
 router = APIRouter(prefix="/reviews", tags=["Reviews"])
 
@@ -27,7 +28,10 @@ def get_reviews():
 
 
 @router.post("/", response_model=ReviewResponse, status_code=201)
-def create_review(review: ReviewCreate):
+def create_review(review: ReviewCreate, user: dict = Depends(get_current_user)):
+    if user.get("role") != "admin" and user.get("sub") != review.customer_id:
+        raise HTTPException(status_code=403, detail="You can only post a review under your own customer account")
+
     db = SessionLocal()
     customer = db.query(DBCustomer).filter(DBCustomer.customer_id == review.customer_id).first()
     if not customer:

@@ -1,11 +1,12 @@
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import selectinload
 from models.database import SessionLocal
 from models.db_models import DBProduct, DBOrderItem, DBProductImage
 from schemas.product_schema import ProductCreate, ProductUpdate, ProductResponse
+from api.deps import require_admin
 
 router = APIRouter(prefix="/products", tags=["Products"])
 UPLOAD_DIR = Path("uploads/products")
@@ -75,7 +76,7 @@ def get_product(product_id: str):
 
 
 @router.post("/{product_id}/image", response_model=ProductResponse)
-async def upload_product_image(product_id: str, image: UploadFile = File(...)):
+async def upload_product_image(product_id: str, image: UploadFile = File(...), admin: dict = Depends(require_admin)):
     db = SessionLocal()
     product = product_query(db).filter(DBProduct.product_id == product_id).first()
     if not product:
@@ -99,8 +100,12 @@ async def upload_product_image(product_id: str, image: UploadFile = File(...)):
     db.commit()
     db.refresh(product)
     product = product_query(db).filter(DBProduct.product_id == product_id).first()
+    old_image_is_in_gallery = bool(old_image_url and db.query(DBProductImage).filter(
+        DBProductImage.product_id == product_id,
+        DBProductImage.image_url == old_image_url,
+    ).first())
     db.close()
-    if old_image_url:
+    if old_image_url and not old_image_is_in_gallery:
         old_file = Path(old_image_url.lstrip("/"))
         if old_file.is_file():
             old_file.unlink()
@@ -108,7 +113,7 @@ async def upload_product_image(product_id: str, image: UploadFile = File(...)):
 
 
 @router.post("/{product_id}/gallery", response_model=ProductResponse)
-async def upload_product_gallery(product_id: str, images: list[UploadFile] = File(...)):
+async def upload_product_gallery(product_id: str, images: list[UploadFile] = File(...), admin: dict = Depends(require_admin)):
     db = SessionLocal()
     product = product_query(db).filter(DBProduct.product_id == product_id).first()
     if not product:
@@ -156,7 +161,7 @@ async def upload_product_gallery(product_id: str, images: list[UploadFile] = Fil
 
 
 @router.delete("/{product_id}/gallery/{image_id}")
-def delete_product_gallery_image(product_id: str, image_id: int):
+def delete_product_gallery_image(product_id: str, image_id: int, admin: dict = Depends(require_admin)):
     db = SessionLocal()
     image = db.query(DBProductImage).filter(
         DBProductImage.id == image_id,
@@ -184,7 +189,7 @@ def delete_product_gallery_image(product_id: str, image_id: int):
 
 # POST /products -> create a new product
 @router.post("/", response_model=ProductResponse)
-def create_product(product: ProductCreate):
+def create_product(product: ProductCreate, admin: dict = Depends(require_admin)):
     db = SessionLocal()
     existing = db.query(DBProduct).filter(DBProduct.product_id == product.product_id).first()
     if existing:
@@ -202,7 +207,7 @@ def create_product(product: ProductCreate):
 
 # PUT /products/{product_id} -> update a product
 @router.put("/{product_id}", response_model=ProductResponse)
-def update_product(product_id: str, updates: ProductUpdate):
+def update_product(product_id: str, updates: ProductUpdate, admin: dict = Depends(require_admin)):
     db = SessionLocal()
     product = db.query(DBProduct).filter(DBProduct.product_id == product_id).first()
     if not product:
@@ -222,7 +227,7 @@ def update_product(product_id: str, updates: ProductUpdate):
 
 # DELETE /products/{product_id} -> delete a product
 @router.delete("/{product_id}")
-def delete_product(product_id: str):
+def delete_product(product_id: str, admin: dict = Depends(require_admin)):
     db = SessionLocal()
     product = db.query(DBProduct).filter(DBProduct.product_id == product_id).first()
     if not product:
