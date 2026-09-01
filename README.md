@@ -6,6 +6,8 @@ A FastAPI web application for Uzfa Creations, a small business selling customize
 
 ![Uzfa Creations customer shop](customer-shop-demo.png)
 
+[Watch the project demo video on Google Drive](https://drive.google.com/file/d/1RlTuOmw7XfEvBfnfUDg7yMq_VPbNh9gT/view?usp=sharing)
+
 ## Features
 
 - Import initial product and customer data from JSON/CSV files
