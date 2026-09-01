@@ -9,6 +9,7 @@ class CustomerCreate(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     address: Optional[str] = None
+    delivery_address: Optional[str] = None
 
 
 # Data allowed when updating a customer (all fields optional)
@@ -17,6 +18,7 @@ class CustomerUpdate(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     address: Optional[str] = None
+    delivery_address: Optional[str] = None
 
 
 # Shape of a customer returned in a response
@@ -26,6 +28,7 @@ class CustomerResponse(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     address: Optional[str] = None
+    delivery_address: Optional[str] = None
 
     class Config:
         from_attributes = True

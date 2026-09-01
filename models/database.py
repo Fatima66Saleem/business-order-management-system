@@ -3,8 +3,8 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-# Load environment variables from .env file
-load_dotenv()
+# Load current .env values even when the development server reloads modules.
+load_dotenv(override=True)
 
 # ---------------------------------------------------------
 # MySQL connection details

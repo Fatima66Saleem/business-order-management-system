@@ -47,6 +47,9 @@ class DBCustomer(Base):
     email = Column(String(100))
     phone = Column(String(20))
     address = Column(String(255))
+    delivery_address = Column(String(500), nullable=True)
+    password_hash = Column(String(255), nullable=True)   # set for customers who signed up with a password
+    email_verified = Column(Integer, default=0, nullable=False)
 
     orders = relationship("DBOrder", back_populates="customer")
     reviews = relationship("DBReview", back_populates="customer", cascade="all, delete-orphan")
@@ -72,7 +75,11 @@ class DBOrder(Base):
     order_id = Column(String(20), primary_key=True)   # e.g. "O9"
     customer_id = Column(String(20), ForeignKey("customers.customer_id"))
     discount = Column(Float, default=0)
+    delivery_fee = Column(Float, default=0)
     status = Column(String(20), default="Pending")    # Pending / Processing / Delivered / Cancelled
+    admin_note = Column(Text, nullable=True)
+    customer_reply = Column(Text, nullable=True)
+    source = Column(String(20), default="web")        # web (customer checkout) / manual (admin phone/WhatsApp order)
     created_at = Column(DateTime, server_default=func.now())
 
     customer = relationship("DBCustomer", back_populates="orders")
@@ -98,6 +105,17 @@ class DBReview(Base):
     created_at = Column(DateTime, server_default=func.now())
 
     customer = relationship("DBCustomer", back_populates="reviews")
+
+
+class DBEmailVerificationCode(Base):
+    __tablename__ = "email_verification_codes"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    email = Column(String(100), nullable=False)
+    purpose = Column(String(20), nullable=False)
+    code_hash = Column(String(128), nullable=False)
+    payload = Column(Text, nullable=True)
+    expires_at = Column(DateTime, nullable=False)
 
 
 class DBOrderItem(Base):
